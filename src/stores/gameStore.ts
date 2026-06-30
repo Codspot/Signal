@@ -1,8 +1,10 @@
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import { zustandStorage } from './persist';
 
 /**
  * Global, cross-case app state: onboarding status and user settings.
- * (Persistence to AsyncStorage/Supabase lands in Phase 5.)
+ * Persisted to AsyncStorage so settings + onboarding survive restarts.
  */
 export interface GameState {
   hasOnboarded: boolean;
@@ -14,7 +16,7 @@ export interface GameState {
   toggleHaptics: () => void;
 }
 
-export const useGameStore = create<GameState>((set) => ({
+export const useGameStore = create<GameState>()(persist((set) => ({
   hasOnboarded: false,
   soundEnabled: true,
   hapticsEnabled: true,
@@ -22,4 +24,7 @@ export const useGameStore = create<GameState>((set) => ({
   completeOnboarding: () => set({ hasOnboarded: true }),
   toggleSound: () => set((s) => ({ soundEnabled: !s.soundEnabled })),
   toggleHaptics: () => set((s) => ({ hapticsEnabled: !s.hapticsEnabled })),
+}), {
+  name: 'signal-game',
+  storage: zustandStorage,
 }));

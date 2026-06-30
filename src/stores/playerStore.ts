@@ -1,4 +1,6 @@
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import { zustandStorage } from './persist';
 
 /** Detective rank tiers, unlocked by total score. */
 export const RANKS = [
@@ -18,12 +20,49 @@ export function rankForScore(score: number): string {
   return rank;
 }
 
+/** Progress toward the next rank, for the Home XP bar. */
+export function rankProgress(score: number): { current: string; next: string | null; pct: number; toNext: number } {
+  let idx = 0;
+  RANKS.forEach((r, i) => { if (score >= r.minScore) idx = i; });
+  const current = RANKS[idx].name;
+  const next = RANKS[idx + 1];
+  if (!next) return { current, next: null, pct: 1, toNext: 0 };
+  const base = RANKS[idx].minScore;
+  const pct = Math.min(1, Math.max(0, (score - base) / (next.minScore - base)));
+  return { current, next: next.name, pct, toNext: next.minScore - score };
+}
+
+/** Signal Coins — the soft currency earned by investigating, spent on hints. */
+export const COIN_REWARDS = {
+  clueFound: 15,
+  bonusClueFound: 25,
+  caseSolved: 150,
+  rewardedVideo: 100,
+} as const;
+
+/** Coin costs of the hints a detective can buy. */
+export const HINT_COSTS = {
+  nextClue: 60, // reveal where the next key clue is hiding
+  timelineGap: 40, // reveal which gap to chase next
+} as const;
+
+/** Escalating daily check-in reward, day 1 → day 7 (resets on a missed day). */
+export const DAILY_LADDER = [50, 60, 75, 90, 110, 140, 200] as const;
+
 export interface PlayerState {
   detectiveName: string;
   totalScore: number;
+  coins: number;
   casesSolved: number;
   dailyStreak: number;
   accuracy: number; // 0–100, percent of cases solved correctly
+
+  /** YYYY-MM-DD of the last daily check-in claim, or null */
+  lastCheckIn: string | null;
+  /** ladder position (1–7) of the last claim */
+  checkInDay: number;
+  /** unlocked achievement ids */
+  achievements: string[];
 
   // derived
   rank: () => string;
@@ -31,23 +70,70 @@ export interface PlayerState {
   // actions
   setName: (name: string) => void;
   addScore: (points: number) => void;
+  earnCoins: (amount: number) => void;
+  /** spend coins; returns false (and changes nothing) if the balance is short */
+  spendCoins: (amount: number) => boolean;
   recordSolve: (correct: boolean) => void;
+  /**
+   * Claim the daily check-in reward. `isConsecutive` is whether the last claim
+   * was yesterday (caller computes it from the device date). Returns the reward
+   * and ladder day, or null if today is already claimed.
+   */
+  claimDailyReward: (today: string, isConsecutive: boolean) => { coins: number; day: number } | null;
+  /** mark an achievement unlocked (idempotent) */
+  unlockAchievement: (id: string) => void;
 }
 
-export const usePlayerStore = create<PlayerState>((set, get) => ({
+export const usePlayerStore = create<PlayerState>()(persist((set, get) => ({
   detectiveName: 'Detective',
   totalScore: 2450,
+  coins: 120,
   casesSolved: 3,
   dailyStreak: 2,
   accuracy: 88,
+  lastCheckIn: null,
+  checkInDay: 0,
+  achievements: [],
 
   rank: () => rankForScore(get().totalScore),
 
   setName: (name) => set({ detectiveName: name }),
   addScore: (points) => set((s) => ({ totalScore: Math.max(0, s.totalScore + points) })),
+  earnCoins: (amount) => set((s) => ({ coins: s.coins + Math.max(0, amount) })),
+  spendCoins: (amount) => {
+    if (get().coins < amount) return false;
+    set((s) => ({ coins: s.coins - amount }));
+    return true;
+  },
   recordSolve: (correct) =>
     set((s) => ({
       casesSolved: correct ? s.casesSolved + 1 : s.casesSolved,
       dailyStreak: correct ? s.dailyStreak + 1 : 0,
     })),
+
+  claimDailyReward: (today, isConsecutive) => {
+    const s = get();
+    if (s.lastCheckIn === today) return null; // already claimed today
+    const day = isConsecutive ? (s.checkInDay % DAILY_LADDER.length) + 1 : 1;
+    const coins = DAILY_LADDER[day - 1];
+    set({ coins: s.coins + coins, lastCheckIn: today, checkInDay: day });
+    return { coins, day };
+  },
+
+  unlockAchievement: (id) =>
+    set((s) => (s.achievements.includes(id) ? s : { achievements: [...s.achievements, id] })),
+}), {
+  name: 'signal-player',
+  storage: zustandStorage,
+  partialize: (s) => ({
+    detectiveName: s.detectiveName,
+    totalScore: s.totalScore,
+    coins: s.coins,
+    casesSolved: s.casesSolved,
+    dailyStreak: s.dailyStreak,
+    accuracy: s.accuracy,
+    lastCheckIn: s.lastCheckIn,
+    checkInDay: s.checkInDay,
+    achievements: s.achievements,
+  }),
 }));

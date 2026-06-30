@@ -11,10 +11,11 @@ import { colors, font, radius, spacing } from '../../theme';
 interface Props {
   visible: boolean;
   text: string;
+  coins?: number;
 }
 
 /** Slide-down "clue added" toast that lives inside the phone frame. */
-export function ClueToast({ visible, text }: Props) {
+export function ClueToast({ visible, text, coins }: Props) {
   const progress = useSharedValue(0);
 
   useEffect(() => {
@@ -40,6 +41,12 @@ export function ClueToast({ visible, text }: Props) {
             </Text>
           )}
         </View>
+        {!!coins && (
+          <View style={styles.coinBadge}>
+            <Text style={styles.coinText}>+{coins}</Text>
+            <Text style={styles.coinIcon}>🪙</Text>
+          </View>
+        )}
       </View>
     </Animated.View>
   );
@@ -71,4 +78,7 @@ const styles = StyleSheet.create({
   body: { flex: 1 },
   title: { color: '#0A0A0F', fontSize: font.sm, fontWeight: font.weightBold },
   detail: { color: '#1A1208', fontSize: font.xs, marginTop: 1 },
+  coinBadge: { flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: 'rgba(10,10,15,0.85)', borderRadius: radius.sm, paddingHorizontal: spacing.sm, paddingVertical: 4 },
+  coinText: { color: '#FFD56B', fontSize: font.sm, fontWeight: font.weightBold },
+  coinIcon: { fontSize: 13 },
 });

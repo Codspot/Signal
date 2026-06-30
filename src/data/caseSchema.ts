@@ -56,9 +56,26 @@ export interface MessageThread {
   thread: Message[];
 }
 
+/**
+ * A hidden detail inside an image, found by sweeping a magnifier over it.
+ * Coordinates are normalized (0–1) relative to the image frame.
+ */
+export interface Hotspot {
+  /** clueId granted when the player uncovers this detail */
+  id: string;
+  x: number;
+  y: number;
+  /** tap/sweep radius in normalized units (default ~0.11) */
+  r?: number;
+  label: string;
+  clueText?: string;
+}
+
 export interface Photo extends Clueable {
   file: string;
   date: string;
+  /** hidden details revealed via the forensic magnifier */
+  hotspots?: Hotspot[];
 }
 
 export interface BrowserEntry extends Clueable {
@@ -99,6 +116,10 @@ export interface PhoneDevice {
   owner: string;
   locked: boolean;
   unlockedBy?: string;
+  /** if set, the detective must enter this passcode to get past the lock screen */
+  passcode?: string;
+  /** a fair, solvable nudge toward the passcode (visible on the passcode screen) */
+  passcodeHint?: string;
   wallpaper?: string;
   apps: PhoneApps;
 }
@@ -157,12 +178,62 @@ export interface SuspectInterrogation {
 
 export type Interrogation = Record<string, SuspectInterrogation>;
 
+// ── Timeline ────────────────────────────────────────────────────────────────
+
+/**
+ * A single event on the case timeline. The detective reconstructs the night by
+ * collecting clues: an event with a `clueId` only appears once that clue is
+ * found; events without one are established facts shown from the start.
+ * When an event `contradicts` another and both are visible, the timeline flags
+ * the conflict — e.g. a suspect's "I was home" testimony against a CCTV ping.
+ */
+export interface TimelineEvent {
+  id: string;
+  /** sort position within the case — lower is earlier */
+  order: number;
+  /** display time label, e.g. "Tue 11:52 PM" */
+  time: string;
+  label: string;
+  place?: string;
+  /** short source tag, e.g. "CCTV", "BANK", "TESTIMONY" */
+  source?: string;
+  /** only revealed once this clue is collected; omit for an established fact */
+  clueId?: string;
+  /** suspectId whose testimony this is — rendered as a claim, not a fact */
+  claimBy?: string;
+  /** id of another event this conflicts with; both light up when both visible */
+  contradicts?: string;
+}
+
 // ── Solution & scoring ──────────────────────────────────────────────────────
+
+/** One option in a verdict dropdown (method or motive). */
+export interface DeductionChoice {
+  id: string;
+  label: string;
+}
+
+/**
+ * The fill-in-the-blank verdict the player must assemble themselves:
+ * "[culprit] did it by [method] because [motive], proven by [evidence]".
+ * The culprit options are the suspects; method/motive carry their own
+ * distractors so the dropdowns aren't a giveaway.
+ */
+export interface Deduction {
+  methodOptions: DeductionChoice[];
+  correctMethod: string;
+  motiveOptions: DeductionChoice[];
+  correctMotive: string;
+  /** the load-bearing clueIds that actually prove the case */
+  provingClues: string[];
+}
 
 export interface Solution {
   culprit: string;
   requiredClues: string[];
   bonusClues: string[];
+  /** the verdict the player must reason out (method + motive + proof) */
+  deduction: Deduction;
   endingFull: string;
   endingPartial: string;
   endingWrong: string;
@@ -174,6 +245,12 @@ export interface Scoring {
   clueBonus: number;
   liesCaughtBonus: number;
   wrongAccusationPenalty: number;
+  /** awarded when the player picks the right method (default 300) */
+  methodBonus?: number;
+  /** awarded when the player picks the right motive (default 300) */
+  motiveBonus?: number;
+  /** deducted per piece of evidence wrongly cited as proof (default -75) */
+  redHerringPenalty?: number;
 }
 
 // ── The case ────────────────────────────────────────────────────────────────
@@ -194,6 +271,8 @@ export interface DetectiveCase {
   characters: Characters;
   devices: Devices;
   interrogation: Interrogation;
+  /** events the player reconstructs into a timeline (optional) */
+  timeline?: TimelineEvent[];
   solution: Solution;
   scoring: Scoring;
 }

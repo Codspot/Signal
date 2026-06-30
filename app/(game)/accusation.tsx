@@ -5,6 +5,8 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getAsset } from '../../src/assets/registry';
 import { getCaseById } from '../../src/data/cases';
+import { extractClues } from '../../src/data/clues';
+import type { DeductionChoice } from '../../src/data/caseSchema';
 import { useCaseStore } from '../../src/stores/caseStore';
 import { useEvidenceStore } from '../../src/stores/evidenceStore';
 import { colors, fonts, spacing } from '../../src/theme';
@@ -16,18 +18,21 @@ export default function AccusationScreen() {
   const activeCaseId = useCaseStore((s) => s.activeCaseId);
   const detectiveCase = activeCaseId ? getCaseById(activeCaseId) : undefined;
   const collectedClueIds = useEvidenceStore((s) => s.collectedClueIds);
-  const liesCaught = useEvidenceStore((s) => s.liesCaught);
-  const [picked, setPicked] = useState<string | null>(null);
 
-  const stats = useMemo(() => {
-    if (!detectiveCase) return { pct: 0, reqFound: 0, reqTotal: 0, lies: 0, totalLies: 0 };
-    const collected = new Set(collectedClueIds);
-    const req = detectiveCase.solution.requiredClues;
-    const reqFound = req.filter((id) => collected.has(id)).length;
-    const totalLies = Object.values(detectiveCase.interrogation).flatMap((s) => s.questions).filter((q) => q.isLie).length;
-    const pct = Math.round(((req.length ? reqFound / req.length : 0) * 0.7 + (totalLies ? liesCaught.length / totalLies : 0) * 0.3) * 100);
-    return { pct, reqFound, reqTotal: req.length, lies: liesCaught.length, totalLies };
-  }, [detectiveCase, collectedClueIds, liesCaught]);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [method, setMethod] = useState<string | null>(null);
+  const [motive, setMotive] = useState<string | null>(null);
+  const [proof, setProof] = useState<string[]>([]);
+
+  // The evidence the player can cite is whatever they actually collected —
+  // including red herrings. The game does not mark which ones matter.
+  const collectedClues = useMemo(() => {
+    if (!detectiveCase) return [];
+    const map = extractClues(detectiveCase);
+    return collectedClueIds.map((id) => map.get(id)).filter(Boolean) as NonNullable<
+      ReturnType<typeof map.get>
+    >[];
+  }, [detectiveCase, collectedClueIds]);
 
   if (!detectiveCase) {
     return (
@@ -38,7 +43,21 @@ export default function AccusationScreen() {
     );
   }
 
-  const bar = stats.pct < 34 ? colors.stampRed : stats.pct < 67 ? colors.warning : colors.success;
+  const { deduction } = detectiveCase.solution;
+  const toggleProof = (id: string) =>
+    setProof((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+
+  const ready = !!picked && !!method && !!motive && proof.length > 0;
+  const submit = () => {
+    if (!ready) return;
+    const params = new URLSearchParams({
+      suspect: picked!,
+      method: method!,
+      motive: motive!,
+      proof: proof.join(','),
+    });
+    router.replace(`/(game)/result?${params.toString()}`);
+  };
 
   return (
     <View style={styles.screen}>
@@ -46,28 +65,19 @@ export default function AccusationScreen() {
         <Pressable onPress={() => router.back()} hitSlop={10}><FontAwesome5 name="arrow-left" size={18} color={colors.text} /></Pressable>
         <View style={{ alignItems: 'center' }}>
           <Text style={styles.kicker}>SIGNAL NOIR</Text>
-          <Text style={styles.topTitle}>THE ACCUSATION</Text>
+          <Text style={styles.topTitle}>FILE YOUR VERDICT</Text>
         </View>
         <View style={{ width: 18 }} />
       </View>
 
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 100 }]} showsVerticalScrollIndicator={false}>
-        {/* Case strength */}
-        <View style={styles.strength}>
-          <View style={styles.strengthHead}>
-            <Text style={styles.strengthLabel}>CASE STRENGTH</Text>
-            <Text style={[styles.pct, { color: bar }]}>{stats.pct}%</Text>
-          </View>
-          <View style={styles.track}><View style={[styles.fill, { width: `${stats.pct}%`, backgroundColor: bar }]} /></View>
-          <View style={styles.subStats}>
-            <View><Text style={styles.subLabel}>KEY EVIDENCE</Text><Text style={styles.subVal}>{stats.reqFound}/{stats.reqTotal} Found</Text></View>
-            <View><Text style={styles.subLabel}>LIES EXPOSED</Text><Text style={styles.subVal}>{stats.lies}/{stats.totalLies} Broken</Text></View>
-          </View>
-        </View>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 110 }]} showsVerticalScrollIndicator={false}>
+        <Text style={styles.lede}>
+          No one will tell you if you&apos;re right. Build the case yourself — name the culprit,
+          how they did it, why, and the evidence that proves it.
+        </Text>
 
-        <Text style={styles.q}>WHO IS THE CULPRIT?</Text>
-        <Text style={styles.qSub}>Select the prime suspect based on your findings. This choice is final.</Text>
-
+        {/* 1 — WHO */}
+        <Text style={styles.step}>01 · WHO DID IT</Text>
         {detectiveCase.characters.suspects.map((s) => {
           const photo = getAsset(s.photo);
           const sel = picked === s.id;
@@ -80,19 +90,71 @@ export default function AccusationScreen() {
               <View style={{ flex: 1 }}>
                 <Text style={styles.sName}>{s.name}</Text>
                 <Text style={styles.sRel}>RELATION: {s.relation.toUpperCase()}</Text>
-                <View style={styles.redact} />
               </View>
               <View style={[styles.radio, sel && styles.radioOn]}>{sel && <FontAwesome5 name="check" size={11} color="#0A0A0F" />}</View>
             </Pressable>
           );
         })}
+
+        {/* 2 — HOW */}
+        <Text style={styles.step}>02 · HOW THEY DID IT</Text>
+        <ChoiceGroup options={deduction.methodOptions} value={method} onPick={setMethod} />
+
+        {/* 3 — WHY */}
+        <Text style={styles.step}>03 · WHY THEY DID IT</Text>
+        <ChoiceGroup options={deduction.motiveOptions} value={motive} onPick={setMotive} />
+
+        {/* 4 — PROOF */}
+        <Text style={styles.step}>04 · PROVE IT</Text>
+        <Text style={styles.stepSub}>Cite the evidence that proves your case. Choose carefully — padding it with the wrong clues weakens the verdict.</Text>
+        {collectedClues.length === 0 ? (
+          <Text style={styles.noEvidence}>You collected no evidence. Go back and investigate.</Text>
+        ) : (
+          collectedClues.map((cl) => {
+            const sel = proof.includes(cl.id);
+            return (
+              <Pressable key={cl.id} onPress={() => toggleProof(cl.id)} style={[styles.evidence, sel && styles.evidenceSel]}>
+                <Text style={styles.evIcon}>{cl.icon}</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.evSource}>{cl.source.toUpperCase()}</Text>
+                  <Text style={styles.evLabel} numberOfLines={2}>{cl.label}</Text>
+                </View>
+                <View style={[styles.check, sel && styles.checkOn]}>{sel && <FontAwesome5 name="thumbtack" size={11} color="#0A0A0F" />}</View>
+              </Pressable>
+            );
+          })
+        )}
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.md }]}>
-        <Pressable disabled={!picked} onPress={() => router.replace(`/(game)/result?suspect=${picked}`)} style={[styles.cta, !picked && styles.ctaOff]}>
-          <Text style={[styles.ctaText, !picked && styles.ctaTextOff]}>{picked ? 'CLOSE THE CASE' : 'SELECT A SUSPECT'}</Text>
+        <Pressable disabled={!ready} onPress={submit} style={[styles.cta, !ready && styles.ctaOff]}>
+          <Text style={[styles.ctaText, !ready && styles.ctaTextOff]}>{ready ? 'CLOSE THE CASE' : 'COMPLETE THE VERDICT'}</Text>
         </Pressable>
       </View>
+    </View>
+  );
+}
+
+function ChoiceGroup({
+  options,
+  value,
+  onPick,
+}: {
+  options: DeductionChoice[];
+  value: string | null;
+  onPick: (id: string) => void;
+}) {
+  return (
+    <View style={{ gap: spacing.sm }}>
+      {options.map((o) => {
+        const sel = value === o.id;
+        return (
+          <Pressable key={o.id} onPress={() => onPick(o.id)} style={[styles.choice, sel && styles.choiceSel]}>
+            <View style={[styles.dot, sel && styles.dotOn]} />
+            <Text style={[styles.choiceText, sel && styles.choiceTextSel]}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -106,27 +168,32 @@ const styles = StyleSheet.create({
   kicker: { fontFamily: fonts.monoBold, fontSize: 9, color: colors.accent, letterSpacing: 2 },
   topTitle: { fontFamily: fonts.display, fontSize: 18, color: colors.text, letterSpacing: 2 },
   content: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, gap: spacing.md },
-  strength: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 6, padding: spacing.lg, gap: spacing.sm },
-  strengthHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  strengthLabel: { fontFamily: fonts.monoBold, fontSize: 12, color: colors.textMuted, letterSpacing: 2 },
-  pct: { fontFamily: fonts.display, fontSize: 26 },
-  track: { height: 8, borderRadius: 4, backgroundColor: colors.surfaceAlt, overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: 4 },
-  subStats: { flexDirection: 'row', gap: spacing.xxl, marginTop: spacing.xs },
-  subLabel: { fontFamily: fonts.mono, fontSize: 10, color: colors.textFaint, letterSpacing: 1 },
-  subVal: { fontFamily: fonts.monoBold, fontSize: 13, color: colors.text },
-  q: { fontFamily: fonts.display, fontSize: 30, color: colors.text, letterSpacing: 1, marginTop: spacing.md },
-  qSub: { fontFamily: fonts.mono, fontSize: 13, color: colors.textMuted, lineHeight: 18, marginTop: -spacing.xs },
+  lede: { fontFamily: fonts.mono, fontSize: 13, color: colors.textMuted, lineHeight: 19 },
+  step: { fontFamily: fonts.display, fontSize: 16, color: colors.accent, letterSpacing: 2, marginTop: spacing.lg },
+  stepSub: { fontFamily: fonts.mono, fontSize: 12, color: colors.textMuted, lineHeight: 17, marginTop: -spacing.xs },
   suspect: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 6, padding: spacing.md },
   suspectSel: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
-  mug: { width: 72, height: 80, backgroundColor: '#2a2a30', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 1, borderColor: colors.surfaceHigh },
+  mug: { width: 60, height: 68, backgroundColor: '#2a2a30', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 1, borderColor: colors.surfaceHigh },
   mugImg: { width: '100%', height: '100%' },
-  mugLines: { ...StyleSheet.absoluteFillObject, borderTopWidth: 20, borderBottomWidth: 20, borderColor: 'rgba(255,255,255,0.06)' },
-  sName: { fontFamily: fonts.display, fontSize: 20, color: colors.text, letterSpacing: 0.5 },
+  mugLines: { ...StyleSheet.absoluteFillObject, borderTopWidth: 16, borderBottomWidth: 16, borderColor: 'rgba(255,255,255,0.06)' },
+  sName: { fontFamily: fonts.display, fontSize: 19, color: colors.text, letterSpacing: 0.5 },
   sRel: { fontFamily: fonts.mono, fontSize: 11, color: colors.textMuted, letterSpacing: 1, marginTop: 2 },
-  redact: { width: 90, height: 9, backgroundColor: colors.surfaceHigh, marginTop: 6 },
   radio: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: colors.textFaint, alignItems: 'center', justifyContent: 'center' },
   radioOn: { borderColor: colors.accent, backgroundColor: colors.accent },
+  choice: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 6, paddingVertical: spacing.md, paddingHorizontal: spacing.md },
+  choiceSel: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
+  dot: { width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: colors.textFaint },
+  dotOn: { borderColor: colors.accent, backgroundColor: colors.accent },
+  choiceText: { flex: 1, fontFamily: fonts.mono, fontSize: 14, color: colors.textMuted },
+  choiceTextSel: { color: colors.text, fontFamily: fonts.monoBold },
+  noEvidence: { fontFamily: fonts.mono, fontSize: 13, color: colors.stampRed },
+  evidence: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 6, padding: spacing.md },
+  evidenceSel: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
+  evIcon: { fontSize: 20 },
+  evSource: { fontFamily: fonts.mono, fontSize: 9, color: colors.textFaint, letterSpacing: 1 },
+  evLabel: { fontFamily: fonts.mono, fontSize: 13, color: colors.text, marginTop: 2 },
+  check: { width: 24, height: 24, borderRadius: 4, borderWidth: 2, borderColor: colors.textFaint, alignItems: 'center', justifyContent: 'center' },
+  checkOn: { borderColor: colors.accent, backgroundColor: colors.accent },
   footer: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: spacing.lg, paddingTop: spacing.md, backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.border },
   cta: { backgroundColor: colors.stampRed, borderRadius: 4, paddingVertical: spacing.lg, alignItems: 'center' },
   ctaOff: { backgroundColor: colors.surfaceHigh },

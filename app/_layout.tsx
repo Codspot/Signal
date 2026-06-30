@@ -47,6 +47,9 @@ export default function RootLayout() {
           <Stack.Screen name="(game)/device/bank" options={{ headerShown: false }} />
           <Stack.Screen name="(game)/device/cctv" options={{ headerShown: false }} />
           <Stack.Screen name="(game)/evidence" options={{ headerShown: false }} />
+          <Stack.Screen name="(game)/timeline" options={{ headerShown: false }} />
+          <Stack.Screen name="(game)/coins" options={{ headerShown: false }} />
+          <Stack.Screen name="(game)/achievements" options={{ headerShown: false }} />
           <Stack.Screen name="(game)/interrogation" options={{ headerShown: false }} />
           <Stack.Screen name="(game)/accusation" options={{ headerShown: false }} />
           <Stack.Screen name="(game)/result" options={{ headerShown: false }} />

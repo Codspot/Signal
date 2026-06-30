@@ -1,5 +1,7 @@
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 import { useEvidenceStore } from './evidenceStore';
+import { zustandStorage } from './persist';
 
 export type CaseStatus = 'not_started' | 'in_progress' | 'solved' | 'failed';
 
@@ -23,7 +25,7 @@ export interface CaseState {
   completeCase: (caseId: string, solved: boolean, score: number) => void;
 }
 
-export const useCaseStore = create<CaseState>((set, get) => ({
+export const useCaseStore = create<CaseState>()(persist((set, get) => ({
   activeCaseId: null,
   progress: {},
 
@@ -53,4 +55,9 @@ export const useCaseStore = create<CaseState>((set, get) => ({
         },
       },
     })),
+}), {
+  name: 'signal-cases',
+  storage: zustandStorage,
+  // Only persist per-case progress; the active case is session state.
+  partialize: (s) => ({ progress: s.progress }),
 }));

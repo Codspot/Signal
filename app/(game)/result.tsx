@@ -1,14 +1,15 @@
 import { FontAwesome5 } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeInUp, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getCaseById } from '../../src/data/cases';
-import { computeResult, type Outcome } from '../../src/data/scoring';
+import { achievementsFromResult, tryUnlock, type Achievement } from '../../src/data/achievements';
+import { computeResult, type Outcome, type Verdict } from '../../src/data/scoring';
 import { useCaseStore } from '../../src/stores/caseStore';
 import { useEvidenceStore } from '../../src/stores/evidenceStore';
-import { usePlayerStore } from '../../src/stores/playerStore';
+import { COIN_REWARDS, usePlayerStore } from '../../src/stores/playerStore';
 import { colors, fonts, spacing } from '../../src/theme';
 
 const PAPER = '#ECE4CE';
@@ -20,16 +21,21 @@ const META: Record<Outcome, { label: string; color: string }> = {
   wrong: { label: 'WRONG CALL', color: colors.stampRed },
 };
 
-function grade(o: Outcome, req: number, total: number, lies: number): string {
+function grade(o: Outcome, lies: number): string {
   if (o === 'wrong') return 'F';
   if (o === 'partial') return 'C';
-  return req === total && lies > 0 ? 'A+' : 'A';
+  return lies > 0 ? 'A+' : 'A';
 }
 
 export default function ResultScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { suspect } = useLocalSearchParams<{ suspect: string }>();
+  const { suspect, method, motive, proof } = useLocalSearchParams<{
+    suspect: string;
+    method?: string;
+    motive?: string;
+    proof?: string;
+  }>();
 
   const activeCaseId = useCaseStore((s) => s.activeCaseId);
   const completeCase = useCaseStore((s) => s.completeCase);
@@ -37,22 +43,39 @@ export default function ResultScreen() {
   const collectedClueIds = useEvidenceStore((s) => s.collectedClueIds);
   const liesCaught = useEvidenceStore((s) => s.liesCaught);
   const addScore = usePlayerStore((s) => s.addScore);
+  const earnCoins = usePlayerStore((s) => s.earnCoins);
   const recordSolve = usePlayerStore((s) => s.recordSolve);
   const detectiveName = usePlayerStore((s) => s.detectiveName);
 
-  const result = useMemo(
-    () => (detectiveCase && suspect ? computeResult(detectiveCase, suspect, collectedClueIds, liesCaught.length) : null),
-    [detectiveCase, suspect, collectedClueIds, liesCaught.length],
-  );
+  const result = useMemo(() => {
+    if (!detectiveCase || !suspect) return null;
+    const verdict: Verdict = {
+      accusedId: suspect,
+      methodId: method ?? null,
+      motiveId: motive ?? null,
+      evidenceIds: proof ? proof.split(',').filter(Boolean) : [],
+    };
+    return computeResult(detectiveCase, verdict, collectedClueIds, liesCaught.length);
+  }, [detectiveCase, suspect, method, motive, proof, collectedClueIds, liesCaught.length]);
 
+  const [unlocked, setUnlocked] = useState<Achievement[]>([]);
   const recorded = useRef(false);
   useEffect(() => {
     if (!result || !detectiveCase || recorded.current) return;
     recorded.current = true;
     completeCase(detectiveCase.id, result.correctSuspect, result.score);
     addScore(result.score);
+    if (result.correctSuspect) earnCoins(COIN_REWARDS.caseSolved);
     recordSolve(result.correctSuspect);
-  }, [result, detectiveCase, completeCase, addScore, recordSolve]);
+
+    // achievement checks
+    const totalLies = Object.values(detectiveCase.interrogation).flatMap((s) => s.questions).filter((q) => q.isLie).length;
+    const bonusTotal = detectiveCase.solution.bonusClues.length;
+    const newly = achievementsFromResult(result, { totalLies, bonusTotal })
+      .map((id) => tryUnlock(id))
+      .filter(Boolean) as Achievement[];
+    if (newly.length) setUnlocked(newly);
+  }, [result, detectiveCase, completeCase, addScore, earnCoins, recordSolve]);
 
   if (!detectiveCase || !result) {
     return (
@@ -65,7 +88,18 @@ export default function ResultScreen() {
 
   const meta = META[result.outcome];
   const culprit = detectiveCase.characters.suspects.find((s) => s.id === result.culpritId);
-  const g = grade(result.outcome, result.requiredFound, result.requiredTotal, result.liesCaught);
+  const g = grade(result.outcome, result.liesCaught);
+
+  const proofLabel =
+    result.redHerringsCited > 0
+      ? `${result.proofCited}/${result.proofTotal} solid · ${result.redHerringsCited} red herring${result.redHerringsCited > 1 ? 's' : ''}`
+      : `${result.proofCited}/${result.proofTotal} solid`;
+  const verdictAxes = [
+    { label: 'CULPRIT', ok: result.correctSuspect, detail: result.correctSuspect ? 'Correct' : 'Wrong person' },
+    { label: 'METHOD', ok: result.methodCorrect, detail: result.methodCorrect ? 'Correct' : 'Wrong' },
+    { label: 'MOTIVE', ok: result.motiveCorrect, detail: result.motiveCorrect ? 'Correct' : 'Wrong' },
+    { label: 'PROOF', ok: result.proofCited === result.proofTotal && result.redHerringsCited === 0, detail: proofLabel },
+  ];
 
   const onShare = () => {
     Share.share({
@@ -108,6 +142,18 @@ export default function ResultScreen() {
           </View>
         </Animated.View>
 
+        {/* Verdict review — how well the player reasoned, axis by axis */}
+        <Animated.View entering={FadeInUp.delay(220).duration(350)} style={styles.verdictReview}>
+          <Text style={styles.breakHead}>YOUR VERDICT</Text>
+          {verdictAxes.map((a) => (
+            <View key={a.label} style={styles.axisRow}>
+              <FontAwesome5 name={a.ok ? 'check-circle' : 'times-circle'} size={14} color={a.ok ? '#2fae4e' : colors.stampRed} solid />
+              <Text style={styles.axisLabel}>{a.label}</Text>
+              <Text style={[styles.axisDetail, { color: a.ok ? colors.text : colors.textMuted }]}>{a.detail}</Text>
+            </View>
+          ))}
+        </Animated.View>
+
         {/* The truth */}
         <Animated.View entering={FadeInUp.delay(280).duration(350)} style={styles.truth}>
           <Text style={styles.truthTitle}>THE TRUTH</Text>
@@ -117,6 +163,23 @@ export default function ResultScreen() {
           )}
           <Text style={styles.ending}>{result.ending}</Text>
         </Animated.View>
+
+        {/* Achievements unlocked */}
+        {unlocked.length > 0 && (
+          <Animated.View entering={FadeInUp.delay(360).duration(350)} style={styles.achWrap}>
+            <Text style={styles.achHead}>ACHIEVEMENTS UNLOCKED</Text>
+            {unlocked.map((a) => (
+              <View key={a.id} style={styles.achRow}>
+                <View style={styles.achIcon}><FontAwesome5 name={a.icon} size={15} color={colors.accent} solid /></View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.achTitle}>{a.title}</Text>
+                  <Text style={styles.achDesc}>{a.description}</Text>
+                </View>
+                <Text style={styles.achCoins}>+{a.coins} 🪙</Text>
+              </View>
+            ))}
+          </Animated.View>
+        )}
 
         {/* Breakdown */}
         <View style={styles.breakdown}>
@@ -178,6 +241,17 @@ const styles = StyleSheet.create({
   truthHr: { height: 1, backgroundColor: '#cabfa0', marginVertical: spacing.sm },
   culprit: { fontFamily: fonts.monoBold, fontSize: 14, color: INK, marginBottom: spacing.xs },
   ending: { fontFamily: fonts.mono, fontSize: 13, color: INK, lineHeight: 20 },
+  achWrap: { width: '100%', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.accentDim, borderRadius: 6, padding: spacing.lg, gap: spacing.sm },
+  achHead: { fontFamily: fonts.monoBold, fontSize: 12, color: colors.accent, letterSpacing: 2, marginBottom: spacing.xs },
+  achRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  achIcon: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  achTitle: { fontFamily: fonts.display, fontSize: 16, color: colors.text, letterSpacing: 0.5 },
+  achDesc: { fontFamily: fonts.mono, fontSize: 11, color: colors.textMuted, marginTop: 1 },
+  achCoins: { fontFamily: fonts.monoBold, fontSize: 13, color: '#FFD56B' },
+  verdictReview: { width: '100%', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 6, padding: spacing.lg, gap: spacing.sm },
+  axisRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  axisLabel: { fontFamily: fonts.monoBold, fontSize: 12, color: colors.textMuted, letterSpacing: 1, width: 72 },
+  axisDetail: { flex: 1, fontFamily: fonts.mono, fontSize: 13 },
   breakdown: { width: '100%', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 6, padding: spacing.lg, gap: spacing.sm },
   breakHead: { fontFamily: fonts.monoBold, fontSize: 12, color: colors.textMuted, letterSpacing: 2, marginBottom: spacing.xs },
   breakRow: { flexDirection: 'row', justifyContent: 'space-between' },

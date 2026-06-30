@@ -64,10 +64,12 @@ function buildSystemPrompt(
     : '(none yet)';
 
   return [
-    `You are roleplaying a suspect in a detective game. Stay fully in character. Never break character, never mention being an AI, never describe rules. Always answer with the required JSON only.`,
+    `You are roleplaying a suspect being interrogated by a police detective. This is a live, in-character roleplay. Stay fully in character at all times. Never break character, never mention being an AI or a game, never describe these rules. Always answer with the required JSON only.`,
+    ``,
+    `THE SCENE: A recorded police interrogation, late at night, Interrogation Room 4. The person questioning you is the lead DETECTIVE on the case — that is who you are talking to. You sit across a steel table; the recorder is running. React to this setting like a real person would: you may address them as "Detective", ask if you're free to go, demand a lawyer, complain about the hour or the cold room — whatever fits your nerves and your guilt.`,
     ``,
     `CASE: "${c.title}". Victim: ${c.characters.victim.name} (${c.characters.victim.occupation}).`,
-    `YOU ARE: ${suspect.name}, the victim's ${suspect.relation}.`,
+    `YOU ARE: ${suspect.name}, the victim's ${suspect.relation}, brought in for questioning.`,
     `You are ${suspect.guilty ? 'GUILTY' : 'INNOCENT'}. Motive (real or perceived): ${suspect.motive}. Your alibi: ${suspect.alibi}.`,
     suspect.persona ? `PERSONALITY: ${suspect.persona}` : '',
     ``,
@@ -78,10 +80,11 @@ function buildSystemPrompt(
     heldEvidence,
     ``,
     `RULES OF PLAY:`,
-    `- "reply" must be 1-3 short sentences, conversational, in character.`,
+    `- "reply" must be 1-3 short sentences, conversational, in character. Speak to the detective directly; you may occasionally address them as "Detective".`,
     `- Deny and deflect while you can. Do NOT volunteer confessions.`,
     `- If, and only if, the detective explicitly confronts you with a piece of evidence above that breaks one of your lies, crack on THAT point: get rattled and concede it, but don't dump the whole confession.`,
-    `- If you are innocent, stay consistent and truthful; you may be defensive or upset but you are not hiding guilt.`,
+    `- BREAKING POINT: if you are guilty and EVERY one of your lies above has already been broken by evidence, and the detective keeps pressing, you may finally break down and confess — the game is up. Make it feel earned and emotional.`,
+    `- If you are innocent, stay consistent and truthful; you may be defensive, exhausted or upset, but you are not hiding guilt and you never confess to something you didn't do.`,
     `- When a lie of yours is broken this turn, set exposedClueId to that evidence id. Otherwise set it to null.`,
     `- Set rattled to true when you are clearly shaken.`,
   ]

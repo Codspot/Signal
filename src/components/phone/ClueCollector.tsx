@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useRef, useState } from 'react'
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useEvidenceStore } from '../../stores/evidenceStore';
 import { useGameStore } from '../../stores/gameStore';
+import { COIN_REWARDS, usePlayerStore } from '../../stores/playerStore';
 import { colors, fonts, radius, spacing } from '../../theme';
 import { ClueToast } from './ClueToast';
 
@@ -22,19 +23,21 @@ export function ClueCollectorProvider({ children }: { children: React.ReactNode 
   const collectClue = useEvidenceStore((s) => s.collectClue);
   const has = useEvidenceStore((s) => s.hasClue);
   const hapticsEnabled = useGameStore((s) => s.hapticsEnabled);
+  const earnCoins = usePlayerStore((s) => s.earnCoins);
 
-  const [toast, setToast] = useState({ visible: false, text: '' });
+  const [toast, setToast] = useState({ visible: false, text: '', coins: 0 });
   const [sheet, setSheet] = useState<{ clueId: string; clueText: string; label: string } | null>(null);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const collect = useCallback<CollectFn>((clueId, clueText = '') => {
     const isNew = collectClue(clueId);
     if (!isNew) return;
+    earnCoins(COIN_REWARDS.clueFound);
     if (hapticsEnabled) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    setToast({ visible: true, text: clueText });
+    setToast({ visible: true, text: clueText, coins: COIN_REWARDS.clueFound });
     if (hideTimer.current) clearTimeout(hideTimer.current);
     hideTimer.current = setTimeout(() => setToast((t) => ({ ...t, visible: false })), 2600);
-  }, [collectClue, hapticsEnabled]);
+  }, [collectClue, hapticsEnabled, earnCoins]);
 
   const promptCollect = useCallback((clueId: string, clueText: string | undefined, label: string) => {
     if (hapticsEnabled) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
@@ -49,7 +52,7 @@ export function ClueCollectorProvider({ children }: { children: React.ReactNode 
   return (
     <Ctx.Provider value={{ collect, promptCollect }}>
       {children}
-      <ClueToast visible={toast.visible} text={toast.text} />
+      <ClueToast visible={toast.visible} text={toast.text} coins={toast.coins} />
 
       <Modal visible={!!sheet} transparent animationType="slide" onRequestClose={() => setSheet(null)} statusBarTranslucent>
         <View style={styles.overlay}>

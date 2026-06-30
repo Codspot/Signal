@@ -54,7 +54,9 @@ const case001: DetectiveCase = {
   devices: {
     phone: {
       owner: 'sarah_mehta',
-      locked: false,
+      locked: true,
+      passcode: '1210',
+      passcodeHint: 'The date everything happened — shown on the lock screen (day, then month).',
       wallpaper: 'scenes/couple_beach.png',
       apps: {
         messages: [
@@ -93,6 +95,24 @@ const case001: DetectiveCase = {
             isClue: true,
             clueId: 'photo_001',
             clueText: 'Sarah with Mark and an unknown woman',
+            hotspots: [
+              {
+                id: 'photo_hidden_ring',
+                x: 0.31,
+                y: 0.62,
+                r: 0.12,
+                label: 'A wedding ring on the “unknown” woman\'s hand',
+                clueText: 'The other woman is wearing a wedding ring — matching Mark\'s',
+              },
+              {
+                id: 'photo_hidden_reflection',
+                x: 0.74,
+                y: 0.28,
+                r: 0.12,
+                label: 'A fourth person reflected in the window',
+                clueText: 'A fourth figure is reflected in the glass behind them',
+              },
+            ],
           },
         ],
         browserHistory: [
@@ -199,10 +219,92 @@ const case001: DetectiveCase = {
     },
   },
 
+  timeline: [
+    {
+      id: 'tl_maps',
+      order: 10,
+      time: 'Sun 10:45 PM',
+      label: 'Sarah saves a remote location: Riverbend Forest',
+      place: 'Riverbend Forest',
+      source: 'MAPS',
+      clueId: 'maps_001',
+    },
+    {
+      id: 'tl_home',
+      order: 20,
+      time: 'Tue 9:00 PM',
+      label: 'Sarah last confirmed at home',
+      place: 'Home',
+      source: 'ESTABLISHED',
+    },
+    {
+      id: 'tl_claim',
+      order: 25,
+      time: 'Tue · all evening',
+      label: '“I was home all evening. I barely left the couch.”',
+      place: 'Home',
+      source: 'TESTIMONY',
+      claimBy: 'mark_harrison',
+    },
+    {
+      id: 'tl_msg',
+      order: 30,
+      time: 'Tue 11:23 PM',
+      label: 'Mark texts Sarah: “Don\'t come home tonight”',
+      source: 'MESSAGE',
+      clueId: 'msg_mark_001',
+    },
+    {
+      id: 'tl_call',
+      order: 33,
+      time: 'Tue 11:31 PM',
+      label: 'Missed call from Mark to Sarah',
+      source: 'CALL',
+      clueId: 'call_001',
+    },
+    {
+      id: 'tl_bank',
+      order: 40,
+      time: 'Tue 11:47 PM',
+      label: '₹85,000 withdrawn at Highway 9 ATM',
+      place: 'Highway 9 ATM',
+      source: 'BANK',
+      clueId: 'bank_001',
+      contradicts: 'tl_claim',
+    },
+    {
+      id: 'tl_cctv',
+      order: 45,
+      time: 'Tue 11:52 PM',
+      label: "Mark's car on CCTV — Industrial Zone, 40km from home",
+      place: 'Industrial Zone',
+      source: 'CCTV',
+      clueId: 'cctv_001',
+      contradicts: 'tl_claim',
+    },
+  ],
+
   solution: {
     culprit: 'mark_harrison',
     requiredClues: ['msg_mark_001', 'cctv_001', 'bank_001'],
-    bonusClues: ['photo_001', 'browser_001', 'maps_001'],
+    bonusClues: ['photo_001', 'browser_001', 'maps_001', 'photo_hidden_ring', 'photo_hidden_reflection'],
+    deduction: {
+      methodOptions: [
+        { id: 'staged', label: 'Staged her disappearance' },
+        { id: 'passion', label: 'A fight that went too far' },
+        { id: 'hired', label: 'Hired someone else to do it' },
+        { id: 'accident', label: 'An accident he covered up' },
+      ],
+      correctMethod: 'staged',
+      motiveOptions: [
+        { id: 'insurance_affair', label: 'Insurance payout + another woman' },
+        { id: 'divorce', label: 'To dodge the divorce settlement' },
+        { id: 'debt', label: 'Drowning in secret debt' },
+        { id: 'jealousy', label: 'Jealous rage' },
+      ],
+      correctMotive: 'insurance_affair',
+      provingClues: ['msg_mark_001', 'cctv_001', 'bank_001'],
+    },
     endingFull:
       "Mark planned Sarah's disappearance to collect her insurance and run off with another woman. The evidence trail was airtight.",
     endingPartial:

@@ -12,6 +12,7 @@ import { useEvidenceStore } from '../../stores/evidenceStore';
 import { colors, fonts, spacing } from '../../theme';
 import { ClueCollectorProvider } from './ClueCollector';
 import { LockScreen, type LockNotification } from './LockScreen';
+import { PasscodeScreen } from './PasscodeScreen';
 import { PhoneHome } from './PhoneHome';
 import { PhoneStatusBar } from './PhoneStatusBar';
 import type { PhoneAppKey } from './phoneAppMeta';
@@ -44,6 +45,9 @@ function buildNotifications(phone: PhoneDevice): LockNotification[] {
 export function FakePhone({ phone, ownerName, onExit }: Props) {
   const insets = useSafeAreaInsets();
   const [locked, setLocked] = useState(true);
+  // passcode gate: if the phone has a passcode, the swipe reveals a keypad
+  const needsCode = !!phone.passcode;
+  const [authed, setAuthed] = useState(!needsCode);
   const [view, setView] = useState<Screen>('home');
   const clueCount = useEvidenceStore((s) => s.collectedClueIds.length);
   const apps = phone.apps;
@@ -87,7 +91,7 @@ export function FakePhone({ phone, ownerName, onExit }: Props) {
     }
   };
 
-  const overWallpaper = locked || view === 'home';
+  const overWallpaper = locked || !authed || view === 'home';
 
   return (
     <View style={styles.screen}>
@@ -125,6 +129,19 @@ export function FakePhone({ phone, ownerName, onExit }: Props) {
                 <LockScreen wallpaper={wallpaper} ownerName={ownerName} notifications={buildNotifications(phone)} />
               </Animated.View>
             </GestureDetector>
+          )}
+
+          {/* passcode gate — shown after the swipe, before the home screen */}
+          {!locked && !authed && (
+            <View style={StyleSheet.absoluteFill}>
+              <PasscodeScreen
+                expected={phone.passcode!}
+                hint={phone.passcodeHint}
+                ownerName={ownerName}
+                wallpaper={wallpaper}
+                onUnlocked={() => setAuthed(true)}
+              />
+            </View>
           )}
 
           {/* status bar */}

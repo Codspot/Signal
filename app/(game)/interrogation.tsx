@@ -17,7 +17,7 @@ import { useGameStore } from '../../src/stores/gameStore';
 import { askSuspect, hasApiKey, type AiTurn } from '../../src/services/ai';
 import { colors, fonts, radius, spacing } from '../../src/theme';
 
-type Line = { speaker: 'you' | 'suspect'; text: string; lie?: boolean; image?: ImageSourcePropType; evidenceLabel?: string };
+type Line = { speaker: 'you' | 'suspect' | 'narrator'; text: string; lie?: boolean; image?: ImageSourcePropType; evidenceLabel?: string };
 
 export default function InterrogationScreen() {
   const router = useRouter();
@@ -59,7 +59,11 @@ export default function InterrogationScreen() {
   const suspect = suspects.find((s) => s.id === suspectId)!;
   const script = detectiveCase.interrogation[suspectId];
   const portrait = getAsset(suspect.photo);
-  const dialogue: Line[] = log.length ? log : [{ speaker: 'suspect', text: script.opening }];
+  const opening: Line[] = [
+    { speaker: 'narrator', text: `INTERROGATION ROOM 4 · The recorder light is red. ${suspect.name} sits across the steel table, watching you.` },
+    { speaker: 'suspect', text: script.opening },
+  ];
+  const dialogue: Line[] = log.length ? log : opening;
   const bpm = 78 + liesCaught.length * 14 + (sending ? 6 : 0);
   const scrollDown = () => requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
 
@@ -75,7 +79,9 @@ export default function InterrogationScreen() {
 
   const send = async (userLine: Line, aiText: string, forceClueId?: string) => {
     if (sending) return;
-    const history: AiTurn[] = dialogue.map((l) => ({ role: l.speaker === 'you' ? 'user' : 'assistant', text: l.text }));
+    const history: AiTurn[] = dialogue
+      .filter((l) => l.speaker !== 'narrator')
+      .map((l) => ({ role: l.speaker === 'you' ? 'user' : 'assistant', text: l.text }));
     setLog((prev) => [...(prev.length ? prev : dialogue), userLine]);
     scrollDown();
     setSending(true);
@@ -151,7 +157,11 @@ export default function InterrogationScreen() {
 
       {/* Transcript */}
       <ScrollView ref={scrollRef} style={styles.transcript} contentContainerStyle={styles.transcriptBody} onContentSizeChange={scrollDown}>
-        {dialogue.map((l, i) => (
+        {dialogue.map((l, i) => l.speaker === 'narrator' ? (
+          <Animated.View key={i} entering={FadeInDown.duration(200)} style={styles.narratorRow}>
+            <Text style={styles.narrator}>{l.text}</Text>
+          </Animated.View>
+        ) : (
           <Animated.View key={i} entering={FadeInDown.duration(200)} style={[styles.row, l.speaker === 'you' ? styles.rowYou : styles.rowThem]}>
             {l.speaker === 'suspect' && l.lie && (
               <View style={styles.lieStamp}><Text style={styles.lieStampText}>LIE DETECTED</Text></View>
@@ -243,6 +253,8 @@ const styles = StyleSheet.create({
   tabTextActive: { color: colors.accent },
   transcript: { flex: 1 },
   transcriptBody: { padding: spacing.lg, gap: spacing.md },
+  narratorRow: { paddingVertical: spacing.xs, paddingHorizontal: spacing.md },
+  narrator: { fontFamily: fonts.mono, fontStyle: 'italic', fontSize: 11, lineHeight: 16, color: colors.textFaint, textAlign: 'center', letterSpacing: 0.3 },
   row: { flexDirection: 'row' },
   rowYou: { justifyContent: 'flex-end' },
   rowThem: { justifyContent: 'flex-start' },

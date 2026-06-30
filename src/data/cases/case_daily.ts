@@ -109,10 +109,65 @@ const caseDaily: DetectiveCase = {
     },
   },
 
+  timeline: [
+    {
+      id: 'tl_summon',
+      order: 10,
+      time: 'Thu 9:02 PM',
+      label: 'Aria summons Daniel: “Settle this tonight. Office. Come alone.”',
+      place: 'Office',
+      source: 'MESSAGE',
+      clueId: 'msg_aria_001',
+    },
+    {
+      id: 'tl_claim',
+      order: 20,
+      time: 'Thu · 9:40 PM',
+      label: '“I was boarding a flight. Check the airline.”',
+      place: 'Airport',
+      source: 'TESTIMONY',
+      claimBy: 'aria_sen',
+    },
+    {
+      id: 'tl_ping',
+      order: 30,
+      time: 'Thu 9:41 PM',
+      label: "Aria's phone pings the office tower — not the airport",
+      place: 'Office Tower',
+      source: 'CCTV',
+      clueId: 'phone_ping_001',
+      contradicts: 'tl_claim',
+    },
+    {
+      id: 'tl_text',
+      order: 40,
+      time: 'Thu 9:44 PM',
+      label: 'A goodbye text is sent from Daniel\'s phone — 3 min after he died',
+      source: 'ESTABLISHED',
+    },
+  ],
+
   solution: {
     culprit: 'aria_sen',
     requiredClues: ['msg_aria_001', 'phone_ping_001'],
     bonusClues: ['browser_d001'],
+    deduction: {
+      methodOptions: [
+        { id: 'staged_suicide', label: 'Faked it as a suicide' },
+        { id: 'robbery', label: 'Disguised it as a robbery' },
+        { id: 'poison', label: 'Slow poison over weeks' },
+        { id: 'accident', label: 'Made it look like an accident' },
+      ],
+      correctMethod: 'staged_suicide',
+      motiveOptions: [
+        { id: 'control', label: 'Sole control of the company' },
+        { id: 'revenge', label: 'Revenge for being pushed out' },
+        { id: 'debt', label: 'To clear a gambling debt' },
+        { id: 'affair', label: 'A relationship gone wrong' },
+      ],
+      correctMotive: 'control',
+      provingClues: ['msg_aria_001', 'phone_ping_001'],
+    },
     endingFull:
       "Aria killed Daniel to seize sole control of the company, then forged a goodbye text to fake a suicide. The tower ping unravelled it.",
     endingPartial: 'You named Aria but the timeline has gaps.',

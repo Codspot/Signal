@@ -5,9 +5,10 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CaseCard } from '../../src/components/ui/CaseCard';
 import { DailyCaseCard } from '../../src/components/ui/DailyCaseCard';
+import { DailyRewardModal } from '../../src/components/ui/DailyRewardModal';
 import { useCaseStore } from '../../src/stores/caseStore';
 import { useCasesStore } from '../../src/stores/casesStore';
-import { usePlayerStore } from '../../src/stores/playerStore';
+import { rankProgress, usePlayerStore } from '../../src/stores/playerStore';
 import { colors, fonts, spacing } from '../../src/theme';
 
 // App-level sections only. Evidence + Map are per-case (inside the Device Hub).
@@ -31,6 +32,9 @@ export default function HomeScreen() {
   const library = cases.filter((c) => !c.dailyCase);
 
   const { detectiveName, rank } = usePlayerStore();
+  const coins = usePlayerStore((s) => s.coins);
+  const totalScore = usePlayerStore((s) => s.totalScore);
+  const rp = rankProgress(totalScore);
   const getStatus = useCaseStore((s) => s.getStatus);
   const openCase = (id: string) => router.push(`/(game)/case/${id}`);
 
@@ -53,15 +57,25 @@ export default function HomeScreen() {
             </View>
           </View>
           <View style={styles.headerIcons}>
+            <Pressable hitSlop={8} onPress={() => router.push('/(game)/coins')} style={styles.coinChip}>
+              <Text style={styles.coinChipText}>{coins}</Text>
+              <Text style={styles.coinChipIcon}>🪙</Text>
+            </Pressable>
             <View>
               <FontAwesome5 name="bell" size={19} color={colors.textMuted} />
               <View style={styles.notifDot} />
             </View>
-            <Pressable hitSlop={8} onPress={() => router.push('/(game)/ad-studio')}>
-              <FontAwesome5 name="cog" size={19} color={colors.textMuted} />
-            </Pressable>
           </View>
         </View>
+
+        {/* Rank XP bar */}
+        <Pressable onPress={() => router.push('/(game)/achievements')} style={styles.xpCard}>
+          <View style={styles.xpTop}>
+            <Text style={styles.xpRank}>{rp.current.toUpperCase()}</Text>
+            <Text style={styles.xpNext}>{rp.next ? `${rp.toNext.toLocaleString()} TO ${rp.next.toUpperCase()}` : 'MAX RANK'}</Text>
+          </View>
+          <View style={styles.xpTrack}><View style={[styles.xpFill, { width: `${rp.pct * 100}%` }]} /></View>
+        </Pressable>
 
         {/* Hero daily case */}
         {daily && <DailyCaseCard detectiveCase={daily} onPress={() => openCase(daily.id)} />}
@@ -84,6 +98,9 @@ export default function HomeScreen() {
         </View>
       </ScrollView>
 
+      {/* Daily check-in reward */}
+      <DailyRewardModal />
+
       {/* Bottom tab bar */}
       <View style={[styles.tabbar, { paddingBottom: insets.bottom || spacing.sm }]}>
         {TABS.map((t) => (
@@ -91,7 +108,11 @@ export default function HomeScreen() {
             key={t.label}
             hitSlop={4}
             style={styles.tab}
-            onPress={t.label === 'SETTINGS' ? () => router.push('/(game)/ad-studio') : undefined}
+            onPress={
+              t.label === 'SETTINGS' ? () => router.push('/(game)/ad-studio')
+              : t.label === 'RANKS' ? () => router.push('/(game)/achievements')
+              : undefined
+            }
           >
             <FontAwesome5 name={t.icon} size={18} color={t.active ? colors.accent : colors.textFaint} />
             <Text style={[styles.tabLabel, t.active && styles.tabLabelActive]}>{t.label}</Text>
@@ -121,9 +142,18 @@ const styles = StyleSheet.create({
   },
   name: { fontFamily: fonts.display, fontSize: 19, color: colors.text, letterSpacing: 1 },
   rank: { fontFamily: fonts.monoBold, fontSize: 11, color: colors.accent, letterSpacing: 2, marginTop: 2 },
-  headerIcons: { flexDirection: 'row', gap: spacing.xl, alignItems: 'center' },
+  headerIcons: { flexDirection: 'row', gap: spacing.lg, alignItems: 'center' },
+  coinChip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: 'rgba(255,213,107,0.4)', borderRadius: 999, paddingHorizontal: spacing.md, paddingVertical: 5 },
+  coinChipText: { fontFamily: fonts.monoBold, fontSize: 14, color: '#FFD56B' },
+  coinChipIcon: { fontSize: 13 },
   notifDot: { position: 'absolute', top: -2, right: -2, width: 7, height: 7, borderRadius: 4, backgroundColor: colors.accent },
 
+  xpCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: spacing.md, gap: spacing.sm, marginTop: -spacing.sm },
+  xpTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  xpRank: { fontFamily: fonts.display, fontSize: 14, color: colors.accent, letterSpacing: 1.5 },
+  xpNext: { fontFamily: fonts.mono, fontSize: 10, color: colors.textMuted, letterSpacing: 1 },
+  xpTrack: { height: 6, borderRadius: 3, backgroundColor: colors.surfaceAlt, overflow: 'hidden' },
+  xpFill: { height: '100%', borderRadius: 3, backgroundColor: colors.accent },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: colors.border, paddingBottom: spacing.sm },
   sectionTitle: { fontFamily: fonts.display, fontSize: 22, color: colors.text, letterSpacing: 2 },
   viewAll: { fontFamily: fonts.monoBold, fontSize: 11, color: colors.accent, letterSpacing: 1 },

@@ -3,10 +3,12 @@ import { useRouter } from 'expo-router';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getAsset } from '../../src/assets/registry';
+import { HintButton } from '../../src/components/ui/HintButton';
 import { Stamp } from '../../src/components/ui/Stamp';
 import { getCaseById } from '../../src/data/cases';
 import { useCaseStore } from '../../src/stores/caseStore';
 import { useEvidenceStore } from '../../src/stores/evidenceStore';
+import { usePlayerStore } from '../../src/stores/playerStore';
 import { colors, fonts, radius, spacing } from '../../src/theme';
 
 export default function DeviceHubScreen() {
@@ -16,6 +18,7 @@ export default function DeviceHubScreen() {
   const activeCaseId = useCaseStore((s) => s.activeCaseId);
   const detectiveCase = activeCaseId ? getCaseById(activeCaseId) : undefined;
   const clueCount = useEvidenceStore((s) => s.collectedClueIds.length);
+  const coins = usePlayerStore((s) => s.coins);
 
   if (!detectiveCase) {
     return (
@@ -40,16 +43,17 @@ export default function DeviceHubScreen() {
           <Text style={styles.caseNo}>CASE FILE #409</Text>
           <Text style={styles.caseTitle}>{detectiveCase.title}</Text>
         </View>
-        <View style={styles.clueChip}>
-          <Text style={styles.clueChipText}>EVIDENCE{'\n'}LOGGED: {clueCount}</Text>
-        </View>
+        <Pressable onPress={() => router.push('/(game)/coins')} style={styles.coinChip}>
+          <Text style={styles.coinChipText}>{coins}</Text>
+          <Text style={styles.coinChipIcon}>🪙</Text>
+        </Pressable>
       </View>
 
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 96 }]} showsVerticalScrollIndicator={false}>
         <View style={styles.sectionRow}>
-          <View style={styles.rule} />
           <Text style={styles.section}>SEIZED ASSETS</Text>
           <View style={styles.rule} />
+          <HintButton />
         </View>
 
         <View style={styles.grid}>
@@ -94,6 +98,18 @@ export default function DeviceHubScreen() {
           </View>
           <FontAwesome5 name="chevron-right" size={16} color={colors.ink} />
         </Pressable>
+
+        {/* Timeline bar */}
+        {detectiveCase.timeline && detectiveCase.timeline.length > 0 && (
+          <Pressable onPress={() => router.push('/(game)/timeline')} style={({ pressed }) => [styles.timelineBar, pressed && styles.pressed]}>
+            <View style={styles.timelineIcon}><FontAwesome5 name="stream" size={18} color={colors.accent} /></View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.timelineTitle}>CASE TIMELINE</Text>
+              <Text style={styles.timelineSub}>RECONSTRUCT THE NIGHT · SPOT CONTRADICTIONS</Text>
+            </View>
+            <FontAwesome5 name="chevron-right" size={16} color={colors.textMuted} />
+          </Pressable>
+        )}
       </ScrollView>
 
       {/* Accuse */}
@@ -128,6 +144,9 @@ const styles = StyleSheet.create({
   caseTitle: { fontFamily: fonts.display, fontSize: 22, color: colors.text, letterSpacing: 1 },
   clueChip: { borderWidth: 1, borderColor: colors.accentDim, borderRadius: 4, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
   clueChipText: { fontFamily: fonts.monoBold, fontSize: 10, color: colors.accent, letterSpacing: 1, textAlign: 'right' },
+  coinChip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: 'rgba(255,213,107,0.4)', borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
+  coinChipText: { fontFamily: fonts.monoBold, fontSize: 14, color: '#FFD56B' },
+  coinChipIcon: { fontSize: 13 },
   content: { padding: spacing.lg, gap: spacing.lg },
   sectionRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   rule: { flex: 1, height: 1, backgroundColor: colors.border },
@@ -151,6 +170,10 @@ const styles = StyleSheet.create({
   boardIcon: { width: 44, height: 44, borderRadius: 6, backgroundColor: '#1a1a1a', alignItems: 'center', justifyContent: 'center' },
   boardTitle: { fontFamily: fonts.display, fontSize: 18, color: '#1a1a1a', letterSpacing: 1 },
   boardSub: { fontFamily: fonts.mono, fontSize: 11, color: '#6b6453', letterSpacing: 1 },
+  timelineBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 6, padding: spacing.lg },
+  timelineIcon: { width: 44, height: 44, borderRadius: 6, borderWidth: 1, borderColor: colors.accentDim, alignItems: 'center', justifyContent: 'center' },
+  timelineTitle: { fontFamily: fonts.display, fontSize: 18, color: colors.text, letterSpacing: 1 },
+  timelineSub: { fontFamily: fonts.mono, fontSize: 10, color: colors.textMuted, letterSpacing: 1 },
   footer: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: spacing.lg, paddingTop: spacing.md, backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.border },
   accuse: { backgroundColor: colors.stampRed, borderRadius: 4, paddingVertical: spacing.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
   accuseText: { fontFamily: fonts.display, fontSize: 18, color: '#fff', letterSpacing: 2 },

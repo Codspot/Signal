@@ -39,7 +39,19 @@ export function extractClues(c: DetectiveCase): Map<string, ClueInfo> {
   phone?.apps.messages?.forEach((t) =>
     t.thread.forEach((m) => push(map, m, '💬', `Message · ${t.contact}`, m.text)),
   );
-  phone?.apps.photos?.forEach((p) => push(map, p, '🖼️', 'Photo', p.date, p.file));
+  phone?.apps.photos?.forEach((p) => {
+    push(map, p, '🖼️', 'Photo', p.date, p.file);
+    // hidden details found via the forensic magnifier are clues in their own right
+    p.hotspots?.forEach((h) =>
+      map.set(h.id, {
+        id: h.id,
+        label: h.clueText ?? h.label,
+        icon: '🔬',
+        source: 'Photo · hidden detail',
+        image: p.file,
+      }),
+    );
+  });
   phone?.apps.maps?.forEach((m) => push(map, m, '📍', 'Location', m.savedLocation));
   phone?.apps.notes?.forEach((n) => push(map, n, '🗒️', 'Note', n.title));
   phone?.apps.callLog?.forEach((c2) => push(map, c2, '📞', 'Call', c2.name));
