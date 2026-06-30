@@ -39,3 +39,9 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# MCP config (contains API key)
+.mcp.json
+
+# design concept renders
+design/

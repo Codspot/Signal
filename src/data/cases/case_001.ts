@@ -1,0 +1,222 @@
+import type { DetectiveCase } from '../caseSchema';
+
+/**
+ * Case 001 — "The Quiet House"
+ * The flagship case from PART 6 of the master plan.
+ */
+const case001: DetectiveCase = {
+  id: 'case_001',
+  title: 'The Quiet House',
+  subtitle: 'She vanished without a trace',
+  cover: 'cover/the_quiet_house',
+  difficulty: 3,
+  estimatedTime: 20,
+  dailyCase: false,
+  releaseDate: '2026-07-01',
+
+  characters: {
+    victim: {
+      name: 'Sarah Mehta',
+      age: 28,
+      occupation: 'Architect',
+      photo: 'characters/sarah_mehta.png',
+      voiceId: 'female_calm',
+    },
+    suspects: [
+      {
+        id: 'mark_harrison',
+        name: 'Mark Harrison',
+        relation: 'Husband',
+        photo: 'characters/mark_harrison.png',
+        voiceId: 'male_nervous',
+        guilty: true,
+        motive: 'Insurance money + affair',
+        alibi: 'Claims he was home all evening',
+        alibiBreaker: 'cctv_001',
+        persona:
+          'Outwardly grieving but rehearsed. Controlled, slightly condescending. Deflects with "I loved her" and self-pity. Cracks only when shown hard proof; gets defensive and clipped under pressure.',
+      },
+      {
+        id: 'priya_mehta',
+        name: 'Priya Mehta',
+        relation: 'Sister',
+        photo: 'characters/priya_mehta.png',
+        voiceId: 'female_worried',
+        guilty: false,
+        motive: 'None',
+        alibi: 'Work CCTV confirms presence',
+        persona:
+          'Genuinely distraught and cooperative. Worried about her sister, answers openly, occasionally tearful. Has nothing to hide and will say so plainly.',
+      },
+    ],
+  },
+
+  devices: {
+    phone: {
+      owner: 'sarah_mehta',
+      locked: false,
+      wallpaper: 'scenes/couple_beach.png',
+      apps: {
+        messages: [
+          {
+            contact: 'Mark Harrison',
+            thread: [
+              {
+                sender: 'mark',
+                text: "Don't come home tonight",
+                time: 'Tue 11:23 PM',
+                isClue: true,
+                clueId: 'msg_mark_001',
+                clueText: 'Mark told Sarah not to come home the night she vanished',
+              },
+              { sender: 'sarah', text: 'What? Why??', time: 'Tue 11:24 PM' },
+            ],
+          },
+          {
+            contact: 'Unknown Number',
+            thread: [
+              {
+                sender: 'unknown',
+                text: 'I saw what happened at the office',
+                time: 'Mon 3:15 AM',
+                isClue: true,
+                clueId: 'msg_unknown_001',
+                clueText: 'An unknown number claims to have witnessed something',
+              },
+            ],
+          },
+        ],
+        photos: [
+          {
+            file: 'evidence/photo_three_people.png',
+            date: 'Sat Oct 12',
+            isClue: true,
+            clueId: 'photo_001',
+            clueText: 'Sarah with Mark and an unknown woman',
+          },
+        ],
+        browserHistory: [
+          {
+            url: 'divorce lawyer Mumbai',
+            date: 'Mon',
+            isClue: true,
+            clueId: 'browser_001',
+            clueText: 'Sarah searched for a divorce lawyer',
+          },
+          { url: 'how to protect assets', date: 'Mon' },
+        ],
+        maps: [
+          {
+            savedLocation: 'Riverbend Forest',
+            savedTime: 'Sun 10:45 PM',
+            isClue: true,
+            clueId: 'maps_001',
+            clueText: 'A location saved late at night, far from home',
+          },
+          { savedLocation: 'Home', savedTime: 'Daily' },
+        ],
+        notes: [
+          {
+            title: 'Account passwords',
+            body: 'Laptop: SARAH1993\nBank app: 4471',
+            date: 'Sep 3',
+            isClue: true,
+            clueId: 'note_001',
+            clueText: 'Sarah saved the laptop & bank passwords in a note',
+          },
+          {
+            title: 'Groceries',
+            body: 'Milk, eggs, coffee, paint thinner',
+            date: 'Oct 10',
+          },
+        ],
+        callLog: [
+          {
+            name: 'Mark Harrison',
+            type: 'missed',
+            time: 'Tue 11:31 PM',
+            isClue: true,
+            clueId: 'call_001',
+            clueText: 'A missed call from Mark minutes after his warning text',
+          },
+          { name: 'Mom', type: 'incoming', time: 'Tue 8:02 PM', duration: '4m 12s' },
+          { name: 'Unknown Number', type: 'missed', time: 'Mon 3:14 AM' },
+        ],
+      },
+    },
+    bank: {
+      locked: true,
+      unlockedBy: 'laptop_password',
+      unlockClueId: 'note_001',
+      records: [
+        {
+          description: 'ATM Withdrawal',
+          amount: -85000,
+          date: 'Tue',
+          time: '11:47 PM',
+          location: 'Highway 9 ATM',
+          isClue: true,
+          clueId: 'bank_001',
+          clueText: '₹85,000 withdrawn near the Industrial Zone',
+        },
+      ],
+    },
+    cctv: {
+      footage: [
+        {
+          file: 'evidence/cctv_industrial.png',
+          location: 'Industrial Zone',
+          timestamp: 'Tue 11:52 PM',
+          isClue: true,
+          clueId: 'cctv_001',
+          clueText: "Mark's car seen 40km from home",
+        },
+      ],
+    },
+  },
+
+  interrogation: {
+    mark_harrison: {
+      opening: "I don't know why I'm here. Sarah left me.",
+      questions: [
+        {
+          id: 'q_whereabouts',
+          text: 'Where were you Tuesday night?',
+          answer: 'Home. All evening. I barely left the couch.',
+          isLie: true,
+          lieExposedBy: 'cctv_001',
+          lieReveal: 'Our cameras show your car 40km away at 11:52pm.',
+        },
+        {
+          id: 'q_withdrawal',
+          text: 'Can you explain the ₹85,000 withdrawal?',
+          answer: 'I needed cash for... personal reasons.',
+          isLie: true,
+          lieExposedBy: 'bank_001',
+          lieReveal: 'Highway 9 ATM. 4 minutes from Industrial Zone.',
+        },
+      ],
+    },
+  },
+
+  solution: {
+    culprit: 'mark_harrison',
+    requiredClues: ['msg_mark_001', 'cctv_001', 'bank_001'],
+    bonusClues: ['photo_001', 'browser_001', 'maps_001'],
+    endingFull:
+      "Mark planned Sarah's disappearance to collect her insurance and run off with another woman. The evidence trail was airtight.",
+    endingPartial:
+      'You identified Mark but missed key evidence — the case against him is shaky.',
+    endingWrong: 'You accused the wrong person. Mark walks free.',
+  },
+
+  scoring: {
+    basePoints: 1000,
+    timeBonus: 10,
+    clueBonus: 50,
+    liesCaughtBonus: 100,
+    wrongAccusationPenalty: -500,
+  },
+};
+
+export default case001;

@@ -1,0 +1,829 @@
+Perfect — I have everything. Here is the **complete master plan** for building SIGNAL. Save this — it's your full blueprint.
+
+---
+
+# 🔍 SIGNAL — Complete Game Implementation Plan
+### Stack: React Native + Expo + Higgsfield CLI + Claude Code
+
+---
+
+## 📐 PART 1 — The Complete Tech Stack
+
+```
+┌─────────────────────────────────────────────────────┐
+│                    SIGNAL APP                       │
+├─────────────────────────────────────────────────────┤
+│  FRONTEND          │  BACKEND       │  AI LAYER     │
+│  ─────────────     │  ──────────    │  ──────────   │
+│  Expo SDK 52+      │  Supabase      │  Higgsfield   │
+│  React Native      │  (Database)    │  CLI          │
+│  React Navigation  │  Supabase Auth │               │
+│  Zustand           │  Supabase      │  - Images     │
+│  (State Mgmt)      │  Storage       │  - Videos     │
+│  React Native      │  Supabase      │  - 3D Assets  │
+│  Skia              │  Realtime      │  - Audio      │
+│  Reanimated 3      │  (Leaderboard) │  - Soul ID    │
+│  Gesture Handler   │                │  (Characters) │
+│  Async Storage     │  Push Notifs   │               │
+│  Expo Notifications│  (OneSignal)   │  Claude Code  │
+│                    │                │  (Game Logic) │
+└─────────────────────────────────────────────────────┘
+```
+
+---
+
+## 🗂️ PART 2 — Complete Folder Structure
+
+```
+signal/
+│
+├── app/                          ← Expo Router screens
+│   ├── (auth)/
+│   │   ├── welcome.tsx           ← First launch / onboarding
+│   │   └── login.tsx             ← Sign in with Google/Apple
+│   ├── (game)/
+│   │   ├── index.tsx             ← Home: Case list / Daily case
+│   │   ├── case/
+│   │   │   ├── [id].tsx          ← Case briefing screen
+│   │   │   ├── devices.tsx       ← Device selection hub
+│   │   │   ├── evidence.tsx      ← Evidence board (corkboard)
+│   │   │   └── accusation.tsx    ← Final accusation screen
+│   │   ├── device/
+│   │   │   ├── phone.tsx         ← Fake phone interface
+│   │   │   ├── laptop.tsx        ← Fake laptop interface
+│   │   │   ├── social.tsx        ← Fake Instagram/social
+│   │   │   ├── bank.tsx          ← Fake bank records
+│   │   │   └── cctv.tsx          ← CCTV footage viewer
+│   │   ├── interrogation.tsx     ← Suspect interrogation
+│   │   └── result.tsx            ← Case result + share card
+│   └── (meta)/
+│       ├── profile.tsx           ← Detective profile/stats
+│       ├── leaderboard.tsx       ← Daily case rankings
+│       └── settings.tsx
+│
+├── src/
+│   ├── components/
+│   │   ├── phone/                ← Fake phone UI components
+│   │   │   ├── LockScreen.tsx
+│   │   │   ├── HomeScreen.tsx
+│   │   │   ├── MessagesApp.tsx
+│   │   │   ├── PhotosApp.tsx
+│   │   │   ├── MapsApp.tsx
+│   │   │   ├── NotesApp.tsx
+│   │   │   ├── CallLog.tsx
+│   │   │   └── BrowserHistory.tsx
+│   │   ├── evidence/
+│   │   │   ├── CorkBoard.tsx     ← Draggable evidence board
+│   │   │   ├── ClueCard.tsx      ← Individual clue card
+│   │   │   └── StringConnector.tsx ← Lines between clues
+│   │   ├── interrogation/
+│   │   │   ├── SuspectFace.tsx
+│   │   │   ├── DialogueBubble.tsx
+│   │   │   └── EvidencePresenter.tsx
+│   │   └── ui/
+│   │       ├── DetectiveBadge.tsx
+│   │       ├── CaseCard.tsx
+│   │       └── ShareCard.tsx
+│   │
+│   ├── stores/                   ← Zustand state stores
+│   │   ├── caseStore.ts          ← Current case progress
+│   │   ├── evidenceStore.ts      ← Collected clues
+│   │   ├── playerStore.ts        ← Player profile/stats
+│   │   └── gameStore.ts          ← Global game state
+│   │
+│   ├── data/                     ← Case JSON files
+│   │   ├── cases/
+│   │   │   ├── case_001.json     ← "The Quiet House"
+│   │   │   ├── case_002.json     ← "The Last Message"
+│   │   │   └── case_daily.json   ← Today's daily case
+│   │   └── caseSchema.ts         ← TypeScript types
+│   │
+│   ├── services/
+│   │   ├── supabase.ts           ← DB client
+│   │   ├── leaderboard.ts        ← Realtime rankings
+│   │   ├── notifications.ts      ← Push notifications
+│   │   └── shareCard.ts          ← Generate share image
+│   │
+│   ├── hooks/
+│   │   ├── useCase.ts
+│   │   ├── useEvidence.ts
+│   │   └── useInterrogation.ts
+│   │
+│   └── assets/
+│       ├── images/               ← Higgsfield generated
+│       │   ├── characters/       ← Suspect portraits
+│       │   ├── scenes/           ← Crime scene photos
+│       │   ├── evidence/         ← Physical evidence photos
+│       │   └── ui/               ← UI elements
+│       ├── audio/                ← Higgsfield generated
+│       │   ├── ambient/          ← Background atmosphere
+│       │   └── sfx/              ← Sound effects
+│       └── fonts/
+│
+├── higgsfield/                   ← Asset generation scripts
+│   ├── generate_characters.sh
+│   ├── generate_scenes.sh
+│   ├── generate_evidence.sh
+│   └── generate_audio.sh
+│
+└── cases/                        ← Raw case content
+    ├── writer_guide.md           ← How to write new cases
+    └── case_template.json        ← Template for new cases
+```
+
+---
+
+## 🎮 PART 3 — Complete Game Flow (Screen by Screen)
+
+```
+LAUNCH
+  │
+  ▼
+WELCOME SCREEN
+  │ (First time only)
+  ▼
+ONBOARDING — 3 screens
+  "You are Detective [Name]"
+  "Investigate digital evidence"
+  "Solve the case before time runs out"
+  │
+  ▼
+HOME SCREEN ◄────────────────────────────────┐
+  │                                           │
+  ├── 🔴 DAILY CASE (refreshes every 24hrs)  │
+  │       [Time remaining: 14:23:07]          │
+  │       [Leaderboard: #1,247 today]         │
+  │                                           │
+  ├── 📁 MY CASES (in progress)               │
+  │                                           │
+  └── 🏪 CASE STORE (new cases)               │
+            │                                 │
+            ▼                                 │
+      CASE BRIEFING                           │
+        [Case title + summary]                │
+        [Devices available]                   │
+        [Difficulty: ★★★☆☆]                  │
+        [Estimated time: 20 mins]             │
+        [ BEGIN INVESTIGATION ]               │
+            │                                 │
+            ▼                                 │
+      DEVICE HUB ◄──────────────────┐        │
+        [📱 Phone]    [💻 Laptop]   │        │
+        [📸 Social]   [🏦 Bank]     │        │
+        [📹 CCTV]     [🗂️ Board]    │        │
+            │                       │        │
+            ├──► PHONE INTERFACE    │        │
+            │     └──► Collect clue─┘        │
+            ├──► LAPTOP INTERFACE   │        │
+            │     └──► Collect clue─┘        │
+            ├──► SOCIAL INTERFACE   │        │
+            │     └──► Collect clue─┘        │
+            └──► EVIDENCE BOARD             │
+                  [Drag to connect clues]    │
+                  [Enough evidence?]         │
+                        │                    │
+                        ▼                    │
+                INTERROGATION                │
+                  [Ask questions]            │
+                  [Present evidence]         │
+                  [Catch lies]               │
+                        │                    │
+                        ▼                    │
+                  ACCUSATION                 │
+                  [Choose suspect]           │
+                  [Confidence %]             │
+                        │                    │
+                        ▼                    │
+                  RESULT SCREEN              │
+                  [Solved / Failed]          │
+                  [Detective Score]          │
+                  [Share Card]               │
+                  [Play Next Case]───────────┘
+```
+
+---
+
+## 📱 PART 4 — Every Screen Designed in Detail
+
+### Screen 1: Fake Phone Interface
+This is the most important screen — it must feel 100% like a real phone.
+
+```
+┌─────────────────────────────┐
+│  ████  9:41 AM    ▲▼ 📶 🔋 │  ← Status bar (fake)
+│ ─────────────────────────── │
+│  ◄  Sarah's iPhone          │  ← Back to device hub
+│ ─────────────────────────── │
+│                             │
+│  [ 💬 Messages ]            │  ← Tappable app icons
+│  [ 📷 Photos   ]            │
+│  [ 📍 Maps     ]            │
+│  [ 🗒️ Notes    ]            │
+│  [ 📞 Calls    ]            │
+│  [ 🌐 Safari   ]            │
+│  [ 📅 Calendar ]            │
+│                             │
+│ ─────────────────────────── │
+│  🔍 New clue found!         │  ← Clue discovery toast
+│  "Tap to add to board"      │
+└─────────────────────────────┘
+```
+
+### Screen 2: Messages App (Inside Fake Phone)
+```
+┌─────────────────────────────┐
+│  ◄  Messages                │
+│ ─────────────────────────── │
+│  🔴 Mark Harrison      Tue  │
+│  "Don't say anything"       │
+│                             │
+│  Mom                   Mon  │
+│  "Call me when you can"     │
+│                             │
+│  Unknown Number        Sun  │
+│  "I saw what happened"      │
+│                             │
+│  Dr. Patel             Fri  │
+│  "Your results are in"      │
+│ ─────────────────────────── │
+│  [Tap any thread to read]   │
+└─────────────────────────────┘
+```
+
+### Screen 3: Evidence Corkboard
+```
+┌─────────────────────────────┐
+│  🗂️ EVIDENCE BOARD    [12]  │
+│ ─────────────────────────── │
+│                             │
+│  [📩 "Don't say            │
+│   anything" - Mark]         │
+│        │ (string)           │
+│        └──────────►         │
+│              [📍 Location   │
+│               Industrial    │
+│               Zone 11pm]    │
+│                             │
+│  [🏦 ₹85K withdrawn]        │
+│        ╳ (no match yet)     │
+│                             │
+│  [📷 Photo: 3 people]       │
+│    ← DRAG TO CONNECT →      │
+│                             │
+│ ─────────────────────────── │
+│  Connections: 3/8  [ACCUSE?]│
+└─────────────────────────────┘
+```
+
+### Screen 4: Interrogation
+```
+┌─────────────────────────────┐
+│  🎙️ INTERROGATION           │
+│  Suspect: Mark Harrison     │
+│ ─────────────────────────── │
+│                             │
+│  [Character portrait -      │
+│   Higgsfield Soul ID]       │
+│                             │
+│  Mark: "I was home all      │
+│  evening. I swear."         │
+│                             │
+│ ─────────────────────────── │
+│  Your questions:            │
+│                             │
+│  [❓ Where were you?]        │
+│  [📱 Who is "Unknown"?]      │
+│  [📍 CCTV shows you         │  ← Only if clue found
+│      at Industrial Zone]    │
+│  [🏦 Explain withdrawal]    │  ← Only if clue found
+│                             │
+│  Lies caught: ██░░░ 2/5     │
+└─────────────────────────────┘
+```
+
+---
+
+## 🤖 PART 5 — Higgsfield CLI: Every Asset We Generate
+
+Here are the exact terminal commands to run in Claude Code:
+
+### 5.1 — Character Portraits (Suspects & Victims)
+```bash
+# Generate suspect portrait — realistic, cinematic
+higgsfield generate create nano_banana_2 \
+  --prompt "photorealistic portrait of a 35 year old Indian man, 
+  business casual, nervous expression, slight sweat, 
+  interrogation room lighting, dark background, 
+  detective game character, cinematic quality" \
+  --aspect_ratio 3:4 \
+  --resolution 2k \
+  --wait
+
+# Generate victim portrait
+higgsfield generate create nano_banana_2 \
+  --prompt "photorealistic portrait of a 28 year old woman, 
+  friendly smile, office worker, last known photo style, 
+  slightly overexposed, candid feel, 
+  missing person poster aesthetic" \
+  --aspect_ratio 3:4 \
+  --resolution 2k \
+  --wait
+```
+
+### 5.2 — Crime Scene Photos (Evidence)
+```bash
+# Generate crime scene photo
+higgsfield generate create nano_banana_2 \
+  --prompt "crime scene photo, a messy home office desk, 
+  coffee cup knocked over, resignation letter visible, 
+  phone screen cracked, dramatic side lighting, 
+  forensic photography style, grain texture, 
+  realistic evidence photo" \
+  --aspect_ratio 4:3 \
+  --resolution 2k \
+  --wait
+
+# Generate CCTV still
+higgsfield generate create nano_banana_2 \
+  --prompt "CCTV security camera footage still, 
+  grainy black and white, timestamp overlay, 
+  parking lot at night, man in jacket walking, 
+  low resolution authentic CCTV look, 
+  surveillance camera fish-eye distortion" \
+  --aspect_ratio 16:9 \
+  --resolution 1080p \
+  --wait
+```
+
+### 5.3 — Wallpaper Clue Images (for Ads!)
+```bash
+# Generate suspicious wallpaper with hidden clues
+higgsfield generate create nano_banana_2 \
+  --prompt "beautiful couple photo at a beach holiday, 
+  smiling and happy, but subtle details hidden: 
+  plane ticket visible in bag, shadow of third person, 
+  date on phone screen showing wrong location, 
+  natural candid photo style, high quality" \
+  --aspect_ratio 9:16 \
+  --resolution 2k \
+  --wait
+```
+
+### 5.4 — Ambient Audio (Atmosphere)
+```bash
+# Generate interrogation room atmosphere
+higgsfield generate create mirelo_text_to_audio \
+  --prompt "tense interrogation room ambience, 
+  single fluorescent light buzzing, 
+  distant city sounds, psychological thriller mood, 
+  low drone, subtle tension" \
+  --wait
+
+# Generate detective office ambience
+higgsfield generate create mirelo_text_to_audio \
+  --prompt "late night detective office, 
+  rain on windows, distant jazz, 
+  papers rustling, coffee maker, 
+  noir film atmosphere" \
+  --wait
+```
+
+### 5.5 — Character Voices (Interrogation Lines)
+```bash
+# Generate suspect voice line
+higgsfield generate create text2speech_v2 \
+  --prompt "I was home all evening. I swear to you. 
+  Why don't you believe me?" \
+  --model elevenlabs \
+  --voice_type preset \
+  --voice_id male_nervous \
+  --wait
+```
+
+### 5.6 — UI Elements
+```bash
+# Generate corkboard texture
+higgsfield generate create nano_banana_2 \
+  --prompt "cork notice board texture, 
+  close up, natural cork material, 
+  slightly worn, warm lighting, 
+  seamless texture for game UI background" \
+  --aspect_ratio 1:1 \
+  --resolution 2k \
+  --wait
+
+# Generate evidence card texture
+higgsfield generate create nano_banana_2 \
+  --prompt "aged manila folder, case file aesthetic, 
+  slightly worn edges, detective files look, 
+  neutral background, flat lay photography" \
+  --aspect_ratio 4:3 \
+  --wait
+```
+
+### 5.7 — Ad Creative Assets
+```bash
+# Generate lock screen ad creative
+higgsfield generate create nano_banana_2 \
+  --prompt "realistic smartphone lock screen mockup, 
+  dark wallpaper, suspicious notifications visible, 
+  message notification 'did you delete the photos', 
+  bank alert notification, location notification, 
+  hyper realistic phone screen, detective game ad" \
+  --aspect_ratio 9:16 \
+  --resolution 2k \
+  --wait
+
+# Virality check on ad video
+higgsfield generate create brain_activity \
+  --video ./ads/lockscreen_ad_v1.mp4 \
+  --wait
+```
+
+---
+
+## 🗃️ PART 6 — Case Data Structure (JSON Format)
+
+Every case is a JSON file. This means **adding new cases = just writing a JSON**, no coding needed.
+
+```json
+{
+  "id": "case_001",
+  "title": "The Quiet House",
+  "subtitle": "She vanished without a trace",
+  "difficulty": 3,
+  "estimatedTime": 20,
+  "dailyCase": false,
+  "releaseDate": "2026-07-01",
+
+  "characters": {
+    "victim": {
+      "name": "Sarah Mehta",
+      "age": 28,
+      "occupation": "Architect",
+      "photo": "assets/characters/sarah_mehta.png",
+      "voiceId": "female_calm"
+    },
+    "suspects": [
+      {
+        "id": "mark_harrison",
+        "name": "Mark Harrison",
+        "relation": "Husband",
+        "photo": "assets/characters/mark_harrison.png",
+        "voiceId": "male_nervous",
+        "guilty": true,
+        "motive": "Insurance money + affair",
+        "alibi": "Claims he was home",
+        "alibiBreaker": "cctv_industrial_zone"
+      },
+      {
+        "id": "priya_mehta",
+        "name": "Priya Mehta",
+        "relation": "Sister",
+        "photo": "assets/characters/priya_mehta.png",
+        "voiceId": "female_worried",
+        "guilty": false,
+        "motive": "None",
+        "alibi": "Work CCTV confirms presence"
+      }
+    ]
+  },
+
+  "devices": {
+    "phone": {
+      "owner": "sarah_mehta",
+      "locked": false,
+      "wallpaper": "assets/scenes/couple_beach.png",
+      "apps": {
+        "messages": [
+          {
+            "contact": "Mark Harrison",
+            "thread": [
+              {
+                "sender": "mark",
+                "text": "Don't come home tonight",
+                "time": "Tue 11:23 PM",
+                "isClue": true,
+                "clueId": "msg_mark_001"
+              },
+              {
+                "sender": "sarah",
+                "text": "What? Why??",
+                "time": "Tue 11:24 PM"
+              }
+            ]
+          },
+          {
+            "contact": "Unknown Number",
+            "thread": [
+              {
+                "sender": "unknown",
+                "text": "I saw what happened at the office",
+                "time": "Mon 3:15 AM",
+                "isClue": true,
+                "clueId": "msg_unknown_001"
+              }
+            ]
+          }
+        ],
+        "photos": [
+          {
+            "file": "assets/evidence/photo_three_people.png",
+            "date": "Sat Oct 12",
+            "isClue": true,
+            "clueId": "photo_001",
+            "clueText": "Sarah with Mark and an unknown woman"
+          }
+        ],
+        "browserHistory": [
+          {
+            "url": "divorce lawyer Mumbai",
+            "date": "Mon",
+            "isClue": true,
+            "clueId": "browser_001"
+          },
+          {
+            "url": "how to protect assets",
+            "date": "Mon"
+          }
+        ],
+        "maps": [
+          {
+            "savedLocation": "Riverbend Forest",
+            "savedTime": "Sun 10:45 PM",
+            "isClue": true,
+            "clueId": "maps_001"
+          }
+        ]
+      }
+    },
+    "bank": {
+      "locked": true,
+      "unlockedBy": "laptop_password",
+      "records": [
+        {
+          "description": "ATM Withdrawal",
+          "amount": -85000,
+          "date": "Tue",
+          "time": "11:47 PM",
+          "location": "Highway 9 ATM",
+          "isClue": true,
+          "clueId": "bank_001"
+        }
+      ]
+    },
+    "cctv": {
+      "footage": [
+        {
+          "file": "assets/evidence/cctv_industrial.png",
+          "location": "Industrial Zone",
+          "timestamp": "Tue 11:52 PM",
+          "isClue": true,
+          "clueId": "cctv_001",
+          "clueText": "Mark's car seen 40km from home"
+        }
+      ]
+    }
+  },
+
+  "interrogation": {
+    "mark_harrison": {
+      "opening": "I don't know why I'm here. Sarah left me.",
+      "questions": [
+        {
+          "id": "q_whereabouts",
+          "text": "Where were you Tuesday night?",
+          "answer": "Home. All evening. I barely left the couch.",
+          "isLie": true,
+          "lieExposedBy": "cctv_001",
+          "lieReveal": "Our cameras show your car 40km away at 11:52pm."
+        },
+        {
+          "id": "q_withdrawal",
+          "text": "Can you explain the ₹85,000 withdrawal?",
+          "answer": "I needed cash for... personal reasons.",
+          "isLie": true,
+          "lieExposedBy": "bank_001",
+          "lieReveal": "Highway 9 ATM. 4 minutes from Industrial Zone."
+        }
+      ]
+    }
+  },
+
+  "solution": {
+    "culprit": "mark_harrison",
+    "requiredClues": ["msg_mark_001", "cctv_001", "bank_001"],
+    "bonusClues": ["photo_001", "browser_001", "maps_001"],
+    "endingFull": "Mark planned Sarah's disappearance...",
+    "endingPartial": "You identified Mark but missed key evidence...",
+    "endingWrong": "You accused the wrong person. Mark walks free."
+  },
+
+  "scoring": {
+    "basePoints": 1000,
+    "timeBonus": 10,
+    "clueBonus": 50,
+    "liesCaughtBonus": 100,
+    "wrongAccusationPenalty": -500
+  }
+}
+```
+
+---
+
+## 🏗️ PART 7 — Build Order (What to Build First to Last)
+
+### PHASE 1 — Foundation (Week 1)
+Claude Code prompts in order:
+
+```
+1. "Create a new Expo project with TypeScript called 'signal'. 
+    Install: expo-router, @shopify/react-native-skia, 
+    react-native-reanimated, react-native-gesture-handler, 
+    zustand, @supabase/supabase-js, expo-notifications, 
+    expo-av. Set up the folder structure I'll give you."
+
+2. "Create the Zustand stores: caseStore, evidenceStore, 
+    playerStore, gameStore with TypeScript types matching 
+    the case JSON schema."
+
+3. "Build the Home screen showing: a Daily Case card with 
+    countdown timer, a list of available cases, 
+    detective profile stats at top. Dark theme, 
+    noir aesthetic, orange accent color."
+
+4. "Build the Case Briefing screen. Takes a case JSON, 
+    shows title, victim photo, available devices as icons, 
+    difficulty stars, estimated time, and a BEGIN button."
+```
+
+### PHASE 2 — The Fake Phone (Week 2) — Most Important
+```
+5. "Build the Fake Phone Interface component. It renders 
+    a realistic phone screen with status bar, 
+    app grid, and navigation. Make it look like 
+    an Android phone. Build these apps inside it:
+    Messages, Photos, Maps, Notes, Browser History, 
+    Call Log. Each reads from the case JSON data."
+
+6. "Build the Messages app component. Shows conversation 
+    threads. When user taps a message marked isClue:true, 
+    it adds to evidence store and shows a subtle 
+    'Clue Added' toast animation."
+
+7. "Build the Photos app, Browser History app, 
+    Maps app, and Call Log app the same way — 
+    each surfacing clues from JSON when tapped."
+```
+
+### PHASE 3 — Evidence Board (Week 3) — The Magic
+```
+8. "Build the Evidence Corkboard screen using 
+    React Native Skia. It shows a cork texture background. 
+    Clue cards appear as draggable elements with 
+    pinned photo effect. User can drag a string 
+    from one card to another to create connections. 
+    Connected pairs glow. Show connection count."
+
+9. "Add the connection logic: when two specific clue IDs 
+    are connected (defined in case JSON), 
+    trigger a 'breakthrough' animation — 
+    red string pulses, haptic feedback, 
+    brief sound effect."
+```
+
+### PHASE 4 — Interrogation (Week 4)
+```
+10. "Build the Interrogation screen. Shows suspect portrait 
+     (from Higgsfield assets). Shows their dialogue. 
+     Shows question options — some locked behind 
+     evidence requirements. When user presents evidence 
+     that exposes a lie, play a dramatic reveal animation."
+
+11. "Build the Accusation screen with a confidence meter 
+     based on clues found. Then build the three Result 
+     screens: Full Solve, Partial Solve, Wrong Accusation — 
+     each with different animations and a shareable 
+     Detective Score card."
+```
+
+### PHASE 5 — Backend + Polish (Week 5)
+```
+12. "Set up Supabase: create tables for users, 
+     case_progress, daily_leaderboard, player_stats. 
+     Implement auth with Google Sign In. 
+     Save progress whenever a clue is found."
+
+13. "Build the Daily Case leaderboard with real-time 
+     updates using Supabase Realtime. Show rank, 
+     detective name, time to solve, score."
+
+14. "Implement Expo push notifications: 
+     'New daily case available' at 8am, 
+     'A suspect is waiting' if case started but not finished, 
+     'Your friend solved it faster' social push."
+```
+
+### PHASE 6 — Higgsfield Assets + Ads (Week 6)
+```
+15. Run all Higgsfield CLI commands to generate:
+    - All character portraits
+    - All crime scene photos
+    - All CCTV stills
+    - All ambient audio
+    - All character voice lines
+    - Ad creative assets
+
+16. "Build the Ad Creative Generator: 
+     a screen inside the app that renders 
+     a lock screen notification mockup, 
+     takes a screenshot with expo-media-library, 
+     ready for use as ad creative."
+```
+
+### PHASE 7 — Testing + Launch (Week 7)
+```
+17. Internal testing on real devices
+18. App Store + Play Store submission assets
+19. Set up Google UAC campaigns with generated creatives
+20. Set up Glance lock screen campaign
+```
+
+---
+
+## 💰 PART 8 — Monetization Built Into the Plan
+
+| Revenue Stream | Implementation |
+|---|---|
+| **Free Daily Case** | Always free — drives daily active users |
+| **Premium Case Packs** | ₹99–199 per pack of 5 cases (IAP) |
+| **Detective Pass** | ₹499/month — unlimited cases + exclusive |
+| **Ad Revenue** | Google AdMob interstitials between cases (free users) |
+| **Hint System** | Watch an ad or pay ₹9 for a hint |
+| **Case Creator** (later) | Users submit cases, earn revenue share |
+
+---
+
+## ⚡ PART 9 — Your First Command Right Now
+
+The very first thing you type in Claude Code to start:
+
+```bash
+# Terminal Step 1
+npx create-expo-app signal --template blank-typescript
+cd signal
+
+# Terminal Step 2  
+npx expo install expo-router @shopify/react-native-skia \
+  react-native-reanimated react-native-gesture-handler \
+  zustand @supabase/supabase-js expo-notifications \
+  expo-av expo-media-library expo-haptics
+
+# Terminal Step 3
+npm install -g @higgsfield/cli
+higgsfield auth login
+
+# Terminal Step 4 — Open Claude Code
+claude
+```
+
+Then paste this as your first Claude Code message:
+```
+I am building a detective mobile game called SIGNAL using 
+Expo + React Native. The game lets players investigate 
+fictional characters' phones, laptops, and social media 
+to solve mystery cases. 
+
+Set up the complete folder structure and base navigation 
+using Expo Router with these routes:
+- (auth): welcome, login
+- (game): index, case/[id], devices, evidence, accusation
+- device: phone, laptop, social, bank, cctv
+- interrogation, result
+- (meta): profile, leaderboard, settings
+
+Use dark theme with #0A0A0F background and #FF6B35 orange 
+accent color. Noir detective aesthetic throughout.
+```
+
+---
+
+## 📅 PART 10 — Complete Timeline
+
+| Week | Focus | Deliverable |
+|---|---|---|
+| **Week 1** | Setup + Navigation + Home | App opens, home screen works |
+| **Week 2** | Fake Phone Interface | All 6 apps inside fake phone |
+| **Week 3** | Evidence Corkboard | Drag, connect, breakthrough |
+| **Week 4** | Interrogation + Results | Full case playable end-to-end |
+| **Week 5** | Backend + Leaderboard | Supabase live, accounts work |
+| **Week 6** | Higgsfield Assets + Ads | Real art, real audio, ad creatives |
+| **Week 7** | Polish + Submit | App Store + Play Store live |
+
+**Total: 7 weeks to a live, published detective game.**
+
+---
+
+That is your complete blueprint. Every screen designed, every file named, every Higgsfield command written, every Claude Code prompt ready to paste.
+
+**Want to start right now?** Tell me and I'll write the exact first Claude Code prompt for Week 1, Day 1 — the project setup and home screen.
