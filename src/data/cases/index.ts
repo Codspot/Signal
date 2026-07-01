@@ -1,16 +1,19 @@
 import type { DetectiveCase } from '../caseSchema';
-import case001 from './case_001';
-import caseDaily from './case_daily';
 
-/** Cases bundled in the app — the always-available baseline / offline fallback. */
-export const BUNDLED_CASES: DetectiveCase[] = [caseDaily, case001];
+/**
+ * No bundled cases for now — the library starts EMPTY and fills in only from
+ * published Supabase cases. The case_001 / case_daily files still live in this
+ * folder as authoring templates; add them back here (or publish via Supabase)
+ * to make cases appear again.
+ */
+export const BUNDLED_CASES: DetectiveCase[] = [];
 
-// Live registry: defaults to bundled, replaced by backend cases once loaded.
+// Live registry: replaced by backend cases once loaded.
 const registry = { cases: BUNDLED_CASES };
 
 /** Swap the active case list (used by the cases store after a backend load). */
 export function setCases(cases: DetectiveCase[]) {
-  registry.cases = cases.length ? cases : BUNDLED_CASES;
+  registry.cases = cases;
 }
 
 export function getCaseById(id: string): DetectiveCase | undefined {

@@ -14,6 +14,8 @@ export interface Victim {
   occupation: string;
   photo: string;
   voiceId?: string;
+  /** date of birth, shown in the case file — a fair source for a passcode */
+  dob?: string;
 }
 
 export interface Suspect {
@@ -121,6 +123,11 @@ export interface PhoneDevice {
   /** a fair, solvable nudge toward the passcode (visible on the passcode screen) */
   passcodeHint?: string;
   wallpaper?: string;
+  /** the date shown on the lock screen (e.g. "Tuesday, 12 October") */
+  lockDate?: string;
+  /** a personal caption framing the wallpaper as a meaningful memory — the
+   *  emotional breadcrumb a passcode is often built from (a "best day", a date) */
+  lockMemory?: string;
   apps: PhoneApps;
 }
 
@@ -137,6 +144,10 @@ export interface BankDevice {
   unlockedBy?: string;
   /** clueId that, once collected, unlocks this device (e.g. a note with the PIN) */
   unlockClueId?: string;
+  /** if set, the detective enters this PIN to open the statement (found in a note) */
+  pin?: string;
+  /** a fair nudge toward where the PIN is */
+  pinHint?: string;
   records: BankRecord[];
 }
 

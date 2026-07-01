@@ -21,6 +21,7 @@ const case001: DetectiveCase = {
       occupation: 'Architect',
       photo: 'characters/sarah_mehta.png',
       voiceId: 'female_calm',
+      dob: '12 October 1993',
     },
     suspects: [
       {
@@ -56,8 +57,10 @@ const case001: DetectiveCase = {
       owner: 'sarah_mehta',
       locked: true,
       passcode: '1210',
-      passcodeHint: 'The date everything happened — shown on the lock screen (day, then month).',
+      passcodeHint:
+        'People often use their own birthday. Hers is in the case file — enter it as day, then month.',
       wallpaper: 'scenes/couple_beach.png',
+      lockDate: 'Thursday, 23 October',
       apps: {
         messages: [
           {
@@ -168,6 +171,8 @@ const case001: DetectiveCase = {
       locked: true,
       unlockedBy: 'laptop_password',
       unlockClueId: 'note_001',
+      pin: '4471',
+      pinHint: 'She saved her PINs in a note on her phone. Find it.',
       records: [
         {
           description: 'ATM Withdrawal',
@@ -287,7 +292,10 @@ const case001: DetectiveCase = {
   solution: {
     culprit: 'mark_harrison',
     requiredClues: ['msg_mark_001', 'cctv_001', 'bank_001'],
-    bonusClues: ['photo_001', 'browser_001', 'maps_001', 'photo_hidden_ring', 'photo_hidden_reflection'],
+    // NOTE: photo_hidden_ring / photo_hidden_reflection hotspots are kept in the
+    // photo data for a future "zoom-to-find" feature, but are intentionally NOT
+    // listed here so no bonus clue is uncollectable in v1.
+    bonusClues: ['photo_001', 'browser_001', 'maps_001'],
     deduction: {
       methodOptions: [
         { id: 'staged', label: 'Staged her disappearance' },

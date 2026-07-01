@@ -163,10 +163,9 @@ export default function InterrogationScreen() {
           </Animated.View>
         ) : (
           <Animated.View key={i} entering={FadeInDown.duration(200)} style={[styles.row, l.speaker === 'you' ? styles.rowYou : styles.rowThem]}>
-            {l.speaker === 'suspect' && l.lie && (
-              <View style={styles.lieStamp}><Text style={styles.lieStampText}>LIE DETECTED</Text></View>
-            )}
-            <View style={[styles.bubble, l.speaker === 'you' ? styles.bubbleYou : styles.bubbleThem, l.lie && styles.bubbleLie]}>
+            {/* No auto "lie detected" — the suspect answers in character; the
+                detective must notice the contradictions himself. */}
+            <View style={[styles.bubble, l.speaker === 'you' ? styles.bubbleYou : styles.bubbleThem]}>
               {l.evidenceLabel && (
                 <View style={styles.evTag}><FontAwesome5 name="paperclip" size={9} color="#1a1208" /><Text style={styles.evTagText}>EVIDENCE</Text></View>
               )}

@@ -9,20 +9,24 @@ import { zustandStorage } from './persist';
 export interface GameState {
   hasOnboarded: boolean;
   soundEnabled: boolean;
+  musicEnabled: boolean;
   hapticsEnabled: boolean;
 
   completeOnboarding: () => void;
   toggleSound: () => void;
+  toggleMusic: () => void;
   toggleHaptics: () => void;
 }
 
 export const useGameStore = create<GameState>()(persist((set) => ({
   hasOnboarded: false,
   soundEnabled: true,
+  musicEnabled: true,
   hapticsEnabled: true,
 
   completeOnboarding: () => set({ hasOnboarded: true }),
   toggleSound: () => set((s) => ({ soundEnabled: !s.soundEnabled })),
+  toggleMusic: () => set((s) => ({ musicEnabled: !s.musicEnabled })),
   toggleHaptics: () => set((s) => ({ hapticsEnabled: !s.hapticsEnabled })),
 }), {
   name: 'signal-game',

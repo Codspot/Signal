@@ -15,11 +15,15 @@ interface Props {
   wallpaper: ImageSourcePropType | null;
   ownerName: string;
   notifications: LockNotification[];
+  date?: string;
+  memory?: string;
 }
 
 /** Presentational iOS lock screen. The swipe-to-unlock animation is driven by
- *  the FakePhone shell (which reveals the home screen behind it). */
-export function LockScreen({ wallpaper, ownerName, notifications }: Props) {
+ *  the FakePhone shell (which reveals the home screen behind it). A `memory`
+ *  caption frames the wallpaper as something personal — the emotional
+ *  breadcrumb the passcode is built from. */
+export function LockScreen({ wallpaper, ownerName, notifications, date, memory }: Props) {
   return (
     <View style={styles.fill}>
       {wallpaper ? (
@@ -32,8 +36,15 @@ export function LockScreen({ wallpaper, ownerName, notifications }: Props) {
       <View style={styles.clockBlock}>
         <FontAwesome5 name="lock" size={14} color="rgba(255,255,255,0.85)" />
         <Text style={styles.time}>9:41</Text>
-        <Text style={styles.date}>Tuesday, 12 October</Text>
+        <Text style={styles.date}>{date ?? 'Tuesday, 12 October'}</Text>
       </View>
+
+      {memory && (
+        <View style={styles.memory}>
+          <FontAwesome5 name="image" size={10} color="rgba(255,255,255,0.85)" />
+          <Text style={styles.memoryText}>{memory}</Text>
+        </View>
+      )}
 
       <View style={styles.notifs}>
         {notifications.map((n, i) => (
@@ -68,6 +79,8 @@ const styles = StyleSheet.create({
   clockBlock: { alignItems: 'center', marginTop: 60, gap: 2 },
   time: { color: '#fff', fontSize: 78, fontWeight: '200', letterSpacing: 1 },
   date: { color: 'rgba(255,255,255,0.9)', fontSize: 15 },
+  memory: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'center', marginTop: 14, backgroundColor: 'rgba(0,0,0,0.35)', paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: 999 },
+  memoryText: { color: 'rgba(255,255,255,0.95)', fontSize: 13, fontStyle: 'italic' },
   notifs: { marginTop: 'auto', marginBottom: 110, paddingHorizontal: spacing.md, gap: spacing.sm },
   notif: { flexDirection: 'row', gap: spacing.sm, backgroundColor: 'rgba(40,40,50,0.5)', borderRadius: radius.lg, padding: spacing.sm },
   notifIcon: { width: 34, height: 34, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },

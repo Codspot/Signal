@@ -20,6 +20,8 @@ export interface EvidenceState {
   addConnection: (from: string, to: string) => void;
   catchLie: (questionId: string) => void;
   resetForCase: () => void;
+  /** restore the board from cloud progress */
+  hydrate: (data: { collectedClueIds?: string[]; connections?: Connection[]; liesCaught?: string[] }) => void;
 }
 
 const samePair = (a: Connection, from: string, to: string) =>
@@ -54,4 +56,11 @@ export const useEvidenceStore = create<EvidenceState>((set, get) => ({
 
   resetForCase: () =>
     set({ collectedClueIds: [], connections: [], liesCaught: [] }),
+
+  hydrate: (data) =>
+    set({
+      collectedClueIds: data.collectedClueIds ?? [],
+      connections: data.connections ?? [],
+      liesCaught: data.liesCaught ?? [],
+    }),
 }));

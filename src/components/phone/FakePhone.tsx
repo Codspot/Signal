@@ -1,5 +1,5 @@
 import { FontAwesome5 } from '@expo/vector-icons';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -8,6 +8,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getAsset } from '../../assets/registry';
 import type { PhoneDevice } from '../../data/caseSchema';
+import { useCaseStore } from '../../stores/caseStore';
 import { useEvidenceStore } from '../../stores/evidenceStore';
 import { colors, fonts, spacing } from '../../theme';
 import { ClueCollectorProvider } from './ClueCollector';
@@ -44,10 +45,18 @@ function buildNotifications(phone: PhoneDevice): LockNotification[] {
 
 export function FakePhone({ phone, ownerName, onExit }: Props) {
   const insets = useSafeAreaInsets();
-  const [locked, setLocked] = useState(true);
-  // passcode gate: if the phone has a passcode, the swipe reveals a keypad
+  const activeCaseId = useCaseStore((s) => s.activeCaseId);
+  const unlockDevice = useCaseStore((s) => s.unlockDevice);
+  // once cracked, this phone stays open across sessions (local + cloud synced)
+  const alreadyOpen = useCaseStore((s) => (activeCaseId ? !!s.unlocked[activeCaseId]?.phone : false));
   const needsCode = !!phone.passcode;
-  const [authed, setAuthed] = useState(!needsCode);
+  const [locked, setLocked] = useState(!alreadyOpen);
+  const [authed, setAuthed] = useState(alreadyOpen || !needsCode);
+
+  // persist the unlock the moment the player is fully past lock + passcode
+  useEffect(() => {
+    if (!locked && authed && activeCaseId) unlockDevice(activeCaseId, 'phone');
+  }, [locked, authed, activeCaseId, unlockDevice]);
   const [view, setView] = useState<Screen>('home');
   const clueCount = useEvidenceStore((s) => s.collectedClueIds.length);
   const apps = phone.apps;
@@ -126,7 +135,7 @@ export function FakePhone({ phone, ownerName, onExit }: Props) {
           {locked && (
             <GestureDetector gesture={pan}>
               <Animated.View style={[StyleSheet.absoluteFill, lockStyle]}>
-                <LockScreen wallpaper={wallpaper} ownerName={ownerName} notifications={buildNotifications(phone)} />
+                <LockScreen wallpaper={wallpaper} ownerName={ownerName} notifications={buildNotifications(phone)} date={phone.lockDate} memory={phone.lockMemory} />
               </Animated.View>
             </GestureDetector>
           )}
@@ -139,6 +148,7 @@ export function FakePhone({ phone, ownerName, onExit }: Props) {
                 hint={phone.passcodeHint}
                 ownerName={ownerName}
                 wallpaper={wallpaper}
+                memory={phone.lockMemory}
                 onUnlocked={() => setAuthed(true)}
               />
             </View>

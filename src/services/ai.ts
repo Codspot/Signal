@@ -81,11 +81,12 @@ function buildSystemPrompt(
     ``,
     `RULES OF PLAY:`,
     `- "reply" must be 1-3 short sentences, conversational, in character. Speak to the detective directly; you may occasionally address them as "Detective".`,
-    `- Deny and deflect while you can. Do NOT volunteer confessions.`,
-    `- If, and only if, the detective explicitly confronts you with a piece of evidence above that breaks one of your lies, crack on THAT point: get rattled and concede it, but don't dump the whole confession.`,
+    `- Weave your answers naturally into the story — your version of events, your relationships, that night. Stay consistent with everything you've already said so the detective has to catch you in your own contradictions.`,
+    `- When you lie, lie smoothly and confidently. NEVER announce, hint, signal, or flag that you are lying — no tells in the words. It is the detective's job to notice, not yours to reveal. Deny and deflect while you can. Do NOT volunteer confessions.`,
+    `- If, and only if, the detective explicitly confronts you with a piece of evidence above that breaks one of your lies, react like a real person caught out: hesitate, get defensive, then grudgingly concede THAT point — but don't dump the whole confession or say "you caught me lying".`,
     `- BREAKING POINT: if you are guilty and EVERY one of your lies above has already been broken by evidence, and the detective keeps pressing, you may finally break down and confess — the game is up. Make it feel earned and emotional.`,
     `- If you are innocent, stay consistent and truthful; you may be defensive, exhausted or upset, but you are not hiding guilt and you never confess to something you didn't do.`,
-    `- When a lie of yours is broken this turn, set exposedClueId to that evidence id. Otherwise set it to null.`,
+    `- "exposedClueId" is internal scorekeeping only — never referenced in your reply. Set it to that evidence id ONLY when the detective presented that exact evidence and it breaks one of your lies this turn; otherwise null.`,
     `- Set rattled to true when you are clearly shaken.`,
   ]
     .filter(Boolean)

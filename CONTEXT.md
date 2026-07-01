@@ -72,12 +72,16 @@ authoring a new mystery means writing a typed object, no engine changes.
   [src/components/ui/HintButton.tsx](src/components/ui/HintButton.tsx).
 - Earn screen w/ **simulated rewarded video** (swap for real AdMob): [app/(game)/coins.tsx](app/(game)/coins.tsx).
 
-### Forensic photo examination (the standout interaction)
-- Drag a **magnifying glass** over a photo to uncover hidden details (`hotspots`).
-  Each find logs a clue + coins + unlocks "Eagle Eye".
-- Schema: `Hotspot` on `Photo`. Component: [src/components/phone/apps/ForensicPhoto.tsx](src/components/phone/apps/ForensicPhoto.tsx),
-  wired into [PhotosApp.tsx](src/components/phone/apps/PhotosApp.tsx).
-- NOTE: hotspot coords in case_001 are **placeholder guesses** — re-tune once final art is in.
+### Photo examination — real manual pinch-zoom (NOT a magnifier)
+- Tap a photo → a true Photos-style viewer: full image (`contain`), **pinch to
+  zoom, pan only while zoomed (clamped — no free canvas), double-tap to toggle**.
+  The player inspects details themselves; **nothing auto-detects**. Hold the photo
+  → log it as evidence; "Eagle Eye" unlocks on first log.
+- Component: [ForensicPhoto.tsx](src/components/phone/apps/ForensicPhoto.tsx)
+  (rewritten from the old drag-magnifier auto-detect + the later cover/marker
+  version), used by [PhotosApp.tsx](src/components/phone/apps/PhotosApp.tsx).
+- `Hotspot` still exists on `Photo` but the viewer no longer renders markers —
+  re-add as image-rect-mapped overlays later if per-detail logging is wanted.
 
 ### Daily check-in reward
 - 7-day escalating coin ladder, resets on a missed day, auto-modal on Home.
@@ -90,10 +94,30 @@ authoring a new mystery means writing a typed object, no engine changes.
 - Dep added: `@react-native-async-storage/async-storage`.
 
 ### Device friction — passcode-locked phone
-- Swipe → keypad. Code is fair (hint points to on-screen info). case_001 code: `1210`
-  (the date on the lock screen). Component: [src/components/phone/PasscodeScreen.tsx](src/components/phone/PasscodeScreen.tsx),
-  wired in [FakePhone.tsx](src/components/phone/FakePhone.tsx). Schema: `passcode?`/`passcodeHint?` on `PhoneDevice`.
-- (Bank already PIN-locks via `unlockClueId` — find the PIN note first.)
+- Swipe → keypad. Code is fair and **discoverable through investigation**: the
+  case briefing shows the victim's **D.O.B** (`victim.dob`, "12 October 1993"),
+  and people use their birthday as a passcode → 12 Oct → `1210` (day then month).
+  The keypad hint points to the case file. Schema: `passcode?`, `passcodeHint?`,
+  `lockDate?` on `PhoneDevice`; `dob?` on `Victim`. (`lockMemory` cue still
+  supported but unused — the DOB route replaced the "best day" caption.)
+  Components: [PasscodeScreen.tsx](src/components/phone/PasscodeScreen.tsx),
+  [LockScreen.tsx](src/components/phone/LockScreen.tsx), [case/[id].tsx](app/(game)/case/[id].tsx) (DOB field), wired in [FakePhone.tsx](src/components/phone/FakePhone.tsx).
+- **Evidence board** ([EvidenceBoard.tsx](src/components/evidence/EvidenceBoard.tsx), [ClueCard.tsx](src/components/evidence/ClueCard.tsx)):
+  pannable/pinchable corkboard. **Tap a card → detail modal** (label, source,
+  image + FULL SCREEN). **Drag a string out of the red pin → drop on another card
+  to connect** (hit-tested in canvas space). Linking two `requiredClues` = a
+  BREAKTHROUGH. Live string drawn with Skia.
+### Interrogation — no auto lie-detector
+- The suspect roleplays *around the storyline* and **never flags its own lies**;
+  the "LIE DETECTED" stamp is gone — the detective must spot contradictions.
+  Lies still count internally only when the player presents the exact breaking
+  evidence (`exposedClueId`, never surfaced in the reply). [ai.ts](src/services/ai.ts), [interrogation.tsx](app/(game)/interrogation.tsx).
+- **Bank**: now its own PIN keypad over a **redacted statement preview** (not an
+  empty locked state). PIN is found in a phone note. Schema: `pin?`/`pinHint?`
+  on `BankDevice` (case_001: `4471`). [device/bank.tsx](app/(game)/device/bank.tsx).
+- **CCTV**: fullscreen review with **pinch-zoom + pan + double-tap reset** and a
+  **CAPTURE FRAME → EVIDENCE** button (logs the frame). Real play/pause lands when
+  footage is generated video (Higgsfield). [device/cctv.tsx](app/(game)/device/cctv.tsx).
 
 ### Achievements + rank progression
 - 7 achievements w/ coin bounties: [src/data/achievements.ts](src/data/achievements.ts) (`tryUnlock`, `achievementsFromResult`).
@@ -103,10 +127,44 @@ authoring a new mystery means writing a typed object, no engine changes.
 
 ---
 
+### Game feel / atmosphere (v1 juice — built)
+- **Film grain + vignette** drawn over every screen: [GrainOverlay.tsx](src/components/ui/GrainOverlay.tsx)
+  (Skia Turbulence + radial gradient, static/cheap, pointerEvents none), mounted in [app/_layout.tsx](app/_layout.tsx).
+- **Screen transitions**: `slide_from_right` default; `fade` for index/devices/result.
+- **Case-solved reveal**: newspaper headline card ("THE CITY SIGNAL" masthead +
+  outcome headline) + verdict stamp **slam** (spring ZoomIn) + outcome haptic
+  (success/warning/error). [result.tsx](app/(game)/result.tsx).
+- TODO (needs assets): **audio** — no sound lib installed yet. Add `expo-audio` +
+  a small SFX/ambient set (unlock, message ping, pin, stamp slam, breakthrough,
+  noir loop), then a `useSound` hook gated by `gameStore` settings.
+
+### Accounts + cloud state (built)
+- **Auth**: email magic-**code** (OTP) — [auth.tsx](src/services/auth.tsx) + [AuthScreen.tsx](src/components/auth/AuthScreen.tsx),
+  gated in [app/_layout.tsx](app/_layout.tsx) (`Gate`). "Continue offline" escape. SDK client: [supabaseClient.ts](src/services/supabaseClient.ts).
+  ⚠️ Requires the Magic Link email template to include `{{ .Token }}` (so a 6-digit code is sent).
+- **Per-user cloud state** ([CloudSync.tsx](src/services/CloudSync.tsx)): on login seeds cloud from
+  local for a new account else hydrates local from cloud; debounced push of global
+  stats (`profiles`) + active-case progress (`case_progress`); restores a case's
+  board + unlocks when it becomes active.
+- **Persistent unlocks**: `case_progress.unlocked_devices` → [caseStore](src/stores/caseStore.ts) `unlocked`/`unlockDevice`/`isUnlocked`;
+  [FakePhone.tsx](src/components/phone/FakePhone.tsx) + [bank.tsx](app/(game)/device/bank.tsx) skip the passcode/PIN once cracked.
+- **Profile page** ([profile.tsx](app/(game)/profile.tsx)): avatar upload to Supabase Storage
+  `avatars` bucket (expo-image-picker + base64-arraybuffer), editable name/username,
+  stats, sign out. Entry: Home header avatar + PROFILE tab.
+- Schema (run [supabase/schema.sql](supabase/schema.sql)): `profiles`, `case_progress`, avatars bucket,
+  RLS, `handle_new_user` trigger, realtime. New deps: `@supabase/supabase-js`,
+  `react-native-url-polyfill`, `expo-image-picker`, `base64-arraybuffer`.
+
+### Ads (built, SDK-ready)
+- [ads.ts](src/services/ads.ts): rewarded + interstitial via `react-native-google-mobile-ads`
+  when present (dev build), **simulated success in Expo Go**, typed result with a
+  **"No ads available"** (`no_ad`) path. Wired into [coins.tsx](app/(game)/coins.tsx) with error UI.
+  To go live: `expo install react-native-google-mobile-ads`, add plugin + AdMob IDs, dev build, swap TestIds.
+
 ## Known follow-ups / next steps (roughly prioritized)
 
 **Go-live cluster (largest gap to a real release):**
-- Backend + accounts (Supabase) — service stubbed in [src/services/supabase.ts](src/services/supabase.ts).
+- Backend + accounts (Supabase) — **client now built** ([src/services/supabase.ts](src/services/supabase.ts) REST + [services/cases.ts](src/services/cases.ts)); cases load from backend via [casesStore.ts](src/stores/casesStore.ts) with bundled fallback; schema in [supabase/schema.sql](supabase/schema.sql); seed via [scripts/seed-cases.ts](scripts/seed-cases.ts). `getAsset()` resolves remote image URLs. TODO: connect a project (paste `EXPO_PUBLIC_SUPABASE_URL`/`_ANON_KEY`), seed, then release flow + leaderboard + accounts.
 - Move the Gemini interrogation call behind a backend proxy (don't ship the API key).
 - Real ads (AdMob rewarded) + IAP — Earn screen is structured for the drop-in.
 - Leaderboard (rank by score/accuracy, NOT speed) + push notifications.

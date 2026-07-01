@@ -1,4 +1,5 @@
 import { FontAwesome5 } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
@@ -9,16 +10,17 @@ import { achievementsFromResult, tryUnlock, type Achievement } from '../../src/d
 import { computeResult, type Outcome, type Verdict } from '../../src/data/scoring';
 import { useCaseStore } from '../../src/stores/caseStore';
 import { useEvidenceStore } from '../../src/stores/evidenceStore';
+import { useGameStore } from '../../src/stores/gameStore';
 import { COIN_REWARDS, usePlayerStore } from '../../src/stores/playerStore';
 import { colors, fonts, spacing } from '../../src/theme';
 
 const PAPER = '#ECE4CE';
 const INK = '#1a1308';
 
-const META: Record<Outcome, { label: string; color: string }> = {
-  full: { label: 'CASE SOLVED', color: '#2fae4e' },
-  partial: { label: 'CASE CLOSED', color: colors.warning },
-  wrong: { label: 'WRONG CALL', color: colors.stampRed },
+const META: Record<Outcome, { label: string; color: string; headline: string; sub: string }> = {
+  full: { label: 'CASE SOLVED', color: '#2fae4e', headline: 'KILLER NAMED, CASE CRACKED', sub: 'Lead detective files an airtight verdict.' },
+  partial: { label: 'CASE CLOSED', color: colors.warning, headline: 'ARREST MADE — QUESTIONS LINGER', sub: 'The right collar, but the story has gaps.' },
+  wrong: { label: 'WRONG CALL', color: colors.stampRed, headline: 'KILLER WALKS FREE', sub: 'Investigation falters; the real culprit slips away.' },
 };
 
 function grade(o: Outcome, lies: number): string {
@@ -46,6 +48,7 @@ export default function ResultScreen() {
   const earnCoins = usePlayerStore((s) => s.earnCoins);
   const recordSolve = usePlayerStore((s) => s.recordSolve);
   const detectiveName = usePlayerStore((s) => s.detectiveName);
+  const hapticsEnabled = useGameStore((s) => s.hapticsEnabled);
 
   const result = useMemo(() => {
     if (!detectiveCase || !suspect) return null;
@@ -67,6 +70,14 @@ export default function ResultScreen() {
     addScore(result.score);
     if (result.correctSuspect) earnCoins(COIN_REWARDS.caseSolved);
     recordSolve(result.correctSuspect);
+
+    // verdict slam — a beat of feedback as the stamp lands
+    if (hapticsEnabled) {
+      const fb = result.outcome === 'full' ? Haptics.NotificationFeedbackType.Success
+        : result.outcome === 'partial' ? Haptics.NotificationFeedbackType.Warning
+        : Haptics.NotificationFeedbackType.Error;
+      Haptics.notificationAsync(fb).catch(() => {});
+    }
 
     // achievement checks
     const totalLies = Object.values(detectiveCase.interrogation).flatMap((s) => s.questions).filter((q) => q.isLie).length;
@@ -117,8 +128,20 @@ export default function ResultScreen() {
       </View>
 
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 100 }]} showsVerticalScrollIndicator={false}>
-        <Text style={styles.fileClosed}>FILE #{409} — A · CLOSED</Text>
-        <Animated.View entering={ZoomIn.duration(400)} style={[styles.verdictStamp, { borderColor: meta.color }]}>
+        {/* Newspaper headline reveal */}
+        <Animated.View entering={FadeIn.duration(500)} style={styles.paperWrap}>
+          <View style={styles.mastheadRow}>
+            <View style={styles.rule} />
+            <Text style={styles.masthead}>THE CITY SIGNAL</Text>
+            <View style={styles.rule} />
+          </View>
+          <Text style={styles.dateline}>LATE EDITION · CRIME DESK</Text>
+          <View style={styles.thickRule} />
+          <Text style={styles.headline}>{meta.headline}</Text>
+          <Text style={styles.subhead}>{meta.sub}</Text>
+        </Animated.View>
+
+        <Animated.View entering={ZoomIn.springify().damping(9).mass(0.6).duration(500)} style={[styles.verdictStamp, { borderColor: meta.color }]}>
           <Text style={[styles.verdictText, { color: meta.color }]}>{meta.label}</Text>
         </Animated.View>
 
@@ -220,6 +243,14 @@ const styles = StyleSheet.create({
   close: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: spacing.lg, gap: spacing.lg, alignItems: 'center', paddingTop: spacing.lg },
   fileClosed: { fontFamily: fonts.mono, fontSize: 13, color: colors.textMuted, letterSpacing: 2 },
+  paperWrap: { width: '100%', backgroundColor: PAPER, borderRadius: 4, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, alignItems: 'center', borderWidth: 1, borderColor: '#cabfa0' },
+  mastheadRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, alignSelf: 'stretch' },
+  rule: { flex: 1, height: 2, backgroundColor: INK },
+  masthead: { fontFamily: fonts.display, fontSize: 22, color: INK, letterSpacing: 2 },
+  dateline: { fontFamily: fonts.mono, fontSize: 9, color: '#6b6453', letterSpacing: 3, marginTop: 4 },
+  thickRule: { height: 3, backgroundColor: INK, alignSelf: 'stretch', marginVertical: spacing.sm },
+  headline: { fontFamily: fonts.display, fontSize: 26, color: INK, letterSpacing: 0.5, textAlign: 'center', lineHeight: 28 },
+  subhead: { fontFamily: fonts.mono, fontSize: 12, color: '#3a3320', fontStyle: 'italic', textAlign: 'center', marginTop: spacing.xs },
   verdictStamp: { borderWidth: 4, borderRadius: 6, paddingHorizontal: spacing.xl, paddingVertical: spacing.sm, transform: [{ rotate: '-7deg' }], marginVertical: spacing.sm },
   verdictText: { fontFamily: fonts.display, fontSize: 40, letterSpacing: 2 },
   scoreCard: { width: '100%', backgroundColor: PAPER, borderRadius: 6, padding: spacing.xl, alignItems: 'center' },

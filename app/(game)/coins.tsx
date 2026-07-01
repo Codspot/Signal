@@ -1,15 +1,14 @@
 import { FontAwesome5 } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { showRewardedAd } from '../../src/services/ads';
 import { COIN_REWARDS, HINT_COSTS, usePlayerStore } from '../../src/stores/playerStore';
 import { useGameStore } from '../../src/stores/gameStore';
 import { colors, fonts, radius, spacing } from '../../src/theme';
-
-const AD_SECONDS = 4;
 
 export default function CoinsScreen() {
   const router = useRouter();
@@ -19,34 +18,30 @@ export default function CoinsScreen() {
   const earnCoins = usePlayerStore((s) => s.earnCoins);
   const hapticsEnabled = useGameStore((s) => s.hapticsEnabled);
 
-  // simulated rewarded video: counts down, then grants coins.
-  // Swap this block for a real AdMob rewarded unit at launch.
-  const [adLeft, setAdLeft] = useState<number | null>(null);
+  // Rewarded video via the ad service (real AdMob in a dev build, simulated in
+  // Expo Go). Handles the "no ad available" case explicitly.
+  const [loadingAd, setLoadingAd] = useState(false);
   const [reward, setReward] = useState<number | null>(null);
-  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [adError, setAdError] = useState<string | null>(null);
 
-  useEffect(() => () => { if (timer.current) clearInterval(timer.current); }, []);
-
-  const watchAd = () => {
-    if (adLeft !== null) return;
-    setReward(null);
-    setAdLeft(AD_SECONDS);
-    timer.current = setInterval(() => {
-      setAdLeft((prev) => {
-        if (prev === null) return null;
-        if (prev <= 1) {
-          if (timer.current) clearInterval(timer.current);
-          earnCoins(COIN_REWARDS.rewardedVideo);
-          if (hapticsEnabled) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-          setReward(COIN_REWARDS.rewardedVideo);
-          return null;
-        }
-        return prev - 1;
-      });
-    }, 1000);
+  const watchAd = async () => {
+    if (loadingAd) return;
+    setReward(null); setAdError(null); setLoadingAd(true);
+    const res = await showRewardedAd();
+    setLoadingAd(false);
+    if (res.rewarded) {
+      earnCoins(COIN_REWARDS.rewardedVideo);
+      if (hapticsEnabled) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      setReward(COIN_REWARDS.rewardedVideo);
+    } else if (res.error === 'no_ad') {
+      setAdError('No ads available right now. Please try again shortly.');
+    } else if (res.error === 'failed') {
+      setAdError("Couldn't load an ad. Check your connection and try again.");
+    }
+    // (no reward, no error = closed early → no message)
   };
 
-  const watching = adLeft !== null;
+  const watching = loadingAd;
 
   return (
     <View style={styles.screen}>
@@ -76,15 +71,22 @@ export default function CoinsScreen() {
             <Text style={styles.earnSub}>+{COIN_REWARDS.rewardedVideo} coins per video</Text>
           </View>
           <Pressable disabled={watching} onPress={watchAd} style={[styles.watchBtn, watching && styles.watchBtnOff]}>
-            <Text style={styles.watchText}>{watching ? `${adLeft}s` : 'WATCH'}</Text>
+            {watching ? <ActivityIndicator color="#0A0A0F" size="small" /> : <Text style={styles.watchText}>WATCH</Text>}
           </Pressable>
         </View>
 
         {watching && (
           <Animated.View entering={FadeIn} style={styles.adPlaying}>
             <FontAwesome5 name="ad" size={28} color={colors.textMuted} />
-            <Text style={styles.adPlayingText}>Ad playing… {adLeft}s</Text>
+            <Text style={styles.adPlayingText}>Loading ad…</Text>
             <Text style={styles.adHint}>Reward unlocks when the clip finishes</Text>
+          </Animated.View>
+        )}
+
+        {adError && (
+          <Animated.View entering={FadeIn} style={styles.adErrorBanner}>
+            <FontAwesome5 name="exclamation-circle" size={14} color={colors.stampRed} />
+            <Text style={styles.adErrorText}>{adError}</Text>
           </Animated.View>
         )}
 
@@ -104,7 +106,7 @@ export default function CoinsScreen() {
           <InfoRow icon="stream" text="Hint: next timeline gap" amount={`-${HINT_COSTS.timelineGap}`} />
         </View>
 
-        <Text style={styles.disclaimer}>Rewarded video is simulated in this build. A real ad unit drops in here at launch.</Text>
+        <Text style={styles.disclaimer}>Rewarded video is simulated in Expo Go. Real AdMob (with a "no ads available" fallback) activates in a dev/production build.</Text>
       </ScrollView>
     </View>
   );
@@ -144,6 +146,8 @@ const styles = StyleSheet.create({
   adHint: { fontFamily: fonts.mono, fontSize: 11, color: colors.textFaint },
   rewardBanner: { backgroundColor: 'rgba(61,214,140,0.12)', borderWidth: 1, borderColor: colors.success, borderRadius: radius.md, padding: spacing.md, alignItems: 'center' },
   rewardText: { fontFamily: fonts.monoBold, fontSize: 14, color: colors.success },
+  adErrorBanner: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, backgroundColor: 'rgba(220,38,38,0.1)', borderWidth: 1, borderColor: colors.stampRed, borderRadius: radius.md, padding: spacing.md },
+  adErrorText: { flex: 1, fontFamily: fonts.mono, fontSize: 13, color: colors.stampRed },
   infoCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.lg, gap: spacing.md },
   infoRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   infoText: { flex: 1, fontFamily: fonts.mono, fontSize: 13, color: colors.text },

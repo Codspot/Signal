@@ -82,7 +82,7 @@ export default function CaseBriefingScreen() {
               </View>
               <View style={styles.fields}>
                 <Field label="NAME" value={victim.name} />
-                <Field label="AGE" value={`${victim.age}`} />
+                {victim.dob && <Field label="D.O.B" value={victim.dob} />}
                 <Field label="OCCUPATION" value={victim.occupation} />
                 <Field label="STATUS" value="MISSING" danger />
               </View>

@@ -1,13 +1,12 @@
 import { FontAwesome5 } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BottomNav } from '../../src/components/ui/BottomNav';
 import { ACHIEVEMENTS } from '../../src/data/achievements';
 import { rankProgress, usePlayerStore } from '../../src/stores/playerStore';
 import { colors, fonts, radius, spacing } from '../../src/theme';
 
 export default function AchievementsScreen() {
-  const router = useRouter();
   const insets = useSafeAreaInsets();
 
   const totalScore = usePlayerStore((s) => s.totalScore);
@@ -18,12 +17,10 @@ export default function AchievementsScreen() {
   return (
     <View style={styles.screen}>
       <View style={[styles.topbar, { paddingTop: insets.top + spacing.xs }]}>
-        <Pressable onPress={() => router.back()} hitSlop={10}><FontAwesome5 name="arrow-left" size={18} color={colors.text} /></Pressable>
-        <Text style={styles.topTitle}>HONORS</Text>
-        <View style={{ width: 18 }} />
+        <Text style={styles.topTitle}>RANKS &amp; HONORS</Text>
       </View>
 
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 96 }]} showsVerticalScrollIndicator={false}>
         {/* Rank progress */}
         <View style={styles.rankCard}>
           <View style={styles.rankRow}>
@@ -64,6 +61,7 @@ export default function AchievementsScreen() {
           );
         })}
       </ScrollView>
+      <BottomNav active="RANKS" />
     </View>
   );
 }

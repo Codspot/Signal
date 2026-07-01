@@ -11,6 +11,7 @@ interface Props {
   hint?: string;
   ownerName: string;
   wallpaper: ImageSourcePropType | null;
+  memory?: string;
   onUnlocked: () => void;
 }
 
@@ -18,7 +19,7 @@ const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'];
 
 /** iOS-style passcode lock. The detective must crack the code to get in — a
  *  fair, hinted gate (the answer is derivable from on-screen information). */
-export function PasscodeScreen({ expected, hint, ownerName, wallpaper, onUnlocked }: Props) {
+export function PasscodeScreen({ expected, hint, ownerName, wallpaper, memory, onUnlocked }: Props) {
   const hapticsEnabled = useGameStore((s) => s.hapticsEnabled);
   const [entry, setEntry] = useState('');
   const [wrong, setWrong] = useState(false);
@@ -62,6 +63,12 @@ export function PasscodeScreen({ expected, hint, ownerName, wallpaper, onUnlocke
         <FontAwesome5 name="lock" size={22} color="#fff" />
         <Text style={styles.title}>Enter Passcode</Text>
         <Text style={styles.sub}>{ownerName}'s phone is locked</Text>
+        {memory && (
+          <View style={styles.memory}>
+            <FontAwesome5 name="image" size={9} color="rgba(255,255,255,0.8)" />
+            <Text style={styles.memoryText}>{memory}</Text>
+          </View>
+        )}
 
         <Animated.View style={[styles.dots, dotsStyle]}>
           {Array.from({ length: len }).map((_, i) => (
@@ -102,6 +109,8 @@ const styles = StyleSheet.create({
   top: { alignItems: 'center', marginTop: 84, gap: spacing.sm },
   title: { color: '#fff', fontSize: 19, fontWeight: '600' },
   sub: { color: 'rgba(255,255,255,0.7)', fontSize: 13, fontFamily: fonts.mono },
+  memory: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 6, backgroundColor: 'rgba(0,0,0,0.4)', paddingHorizontal: spacing.md, paddingVertical: 5, borderRadius: 999 },
+  memoryText: { color: 'rgba(255,255,255,0.92)', fontSize: 12, fontStyle: 'italic' },
   dots: { flexDirection: 'row', gap: 22, marginTop: spacing.lg },
   dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 1.5, borderColor: '#fff' },
   dotFilled: { backgroundColor: '#fff' },

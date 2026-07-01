@@ -40,6 +40,9 @@ export const COIN_REWARDS = {
   rewardedVideo: 100,
 } as const;
 
+/** One-time welcome bonus granted only when a brand-new account is created. */
+export const WELCOME_COINS = 100;
+
 /** Coin costs of the hints a detective can buy. */
 export const HINT_COSTS = {
   nextClue: 60, // reveal where the next key clue is hiding
@@ -82,18 +85,28 @@ export interface PlayerState {
   claimDailyReward: (today: string, isConsecutive: boolean) => { coins: number; day: number } | null;
   /** mark an achievement unlocked (idempotent) */
   unlockAchievement: (id: string) => void;
+  /** overwrite global stats from cloud profile */
+  hydrate: (data: Partial<Pick<PlayerState, 'detectiveName' | 'totalScore' | 'coins' | 'casesSolved' | 'dailyStreak' | 'achievements' | 'lastCheckIn' | 'checkInDay'>>) => void;
+  /** wipe to a brand-new-player baseline (used when a new account is created) */
+  resetAll: () => void;
 }
 
-export const usePlayerStore = create<PlayerState>()(persist((set, get) => ({
+/** A fresh detective — zero progress. */
+const FRESH = {
   detectiveName: 'Detective',
-  totalScore: 2450,
-  coins: 120,
-  casesSolved: 3,
-  dailyStreak: 2,
-  accuracy: 88,
-  lastCheckIn: null,
+  totalScore: 0,
+  coins: 0,
+  casesSolved: 0,
+  dailyStreak: 0,
+  accuracy: 0,
+  lastCheckIn: null as string | null,
   checkInDay: 0,
-  achievements: [],
+  achievements: [] as string[],
+};
+
+export const usePlayerStore = create<PlayerState>()(persist((set, get) => ({
+  // start fresh — no demo/hard-coded progress
+  ...FRESH,
 
   rank: () => rankForScore(get().totalScore),
 
@@ -122,6 +135,20 @@ export const usePlayerStore = create<PlayerState>()(persist((set, get) => ({
 
   unlockAchievement: (id) =>
     set((s) => (s.achievements.includes(id) ? s : { achievements: [...s.achievements, id] })),
+
+  hydrate: (data) =>
+    set((s) => ({
+      detectiveName: data.detectiveName ?? s.detectiveName,
+      totalScore: data.totalScore ?? s.totalScore,
+      coins: data.coins ?? s.coins,
+      casesSolved: data.casesSolved ?? s.casesSolved,
+      dailyStreak: data.dailyStreak ?? s.dailyStreak,
+      achievements: data.achievements ?? s.achievements,
+      lastCheckIn: data.lastCheckIn ?? s.lastCheckIn,
+      checkInDay: data.checkInDay ?? s.checkInDay,
+    })),
+
+  resetAll: () => set({ ...FRESH }),
 }), {
   name: 'signal-player',
   storage: zustandStorage,

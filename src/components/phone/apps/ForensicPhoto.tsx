@@ -1,19 +1,13 @@
 import { FontAwesome5 } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
-import { useRef, useState } from 'react';
-import { Image, StyleSheet, Text, View, type ImageSourcePropType, type LayoutChangeEvent } from 'react-native';
+import { useEffect } from 'react';
+import { Image, Pressable, StyleSheet, Text, View, type ImageSourcePropType, type LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { tryUnlock } from '../../../data/achievements';
 import type { Photo } from '../../../data/caseSchema';
 import { useEvidenceStore } from '../../../stores/evidenceStore';
-import { useGameStore } from '../../../stores/gameStore';
-import { colors, fonts } from '../../../theme';
+import { colors, fonts, spacing } from '../../../theme';
 import { useClueCollector } from '../ClueCollector';
-
-const LOUPE = 132;
-const ZOOM = 2.3;
-const LIFT = 78; // raise the glass above the fingertip so it isn't covered
 
 interface Props {
   source: ImageSourcePropType | null;
@@ -21,103 +15,92 @@ interface Props {
   onBack: () => void;
 }
 
-/** Forensic examiner: drag a magnifying glass across the photo to uncover the
- *  hidden details (hotspots). Each one found logs a clue + awards coins. */
+const MAX_SCALE = 5;
+
+/**
+ * Real Photos-style viewer: the full image is shown (contain); pinch to zoom,
+ * drag to pan only while zoomed (clamped to the image — no free canvas), and
+ * double-tap to toggle zoom. Hold the photo to log it as evidence. The player
+ * inspects details themselves; nothing is auto-detected.
+ */
 export function ForensicPhoto({ source, photo, onBack }: Props) {
-  const { collect } = useClueCollector();
-  const found = useEvidenceStore((s) => s.collectedClueIds);
-  const hapticsEnabled = useGameStore((s) => s.hapticsEnabled);
-  const hotspots = photo.hotspots ?? [];
+  const { promptCollect } = useClueCollector();
+  const found = useEvidenceStore((s) => (photo.clueId ? s.collectedClueIds.includes(photo.clueId) : false));
 
-  const [frame, setFrame] = useState({ w: 1, h: 1 });
-  const frameRef = useRef({ w: 1, h: 1 });
-  const fx = useSharedValue(0);
-  const fy = useSharedValue(0);
-  const show = useSharedValue(0);
+  useEffect(() => { if (found) tryUnlock('eagle_eye'); }, [found]);
 
-  const onLayout = (e: LayoutChangeEvent) => {
-    const { width, height } = e.nativeEvent.layout;
-    frameRef.current = { w: width, h: height };
-    setFrame({ w: width, h: height });
+  const w = useSharedValue(1), h = useSharedValue(1);
+  const scale = useSharedValue(1), saved = useSharedValue(1);
+  const tx = useSharedValue(0), ty = useSharedValue(0), stx = useSharedValue(0), sty = useSharedValue(0);
+
+  const onLayout = (e: LayoutChangeEvent) => { w.value = e.nativeEvent.layout.width; h.value = e.nativeEvent.layout.height; };
+
+  const clamp = (v: number, max: number) => {
+    'worklet';
+    return Math.min(max, Math.max(-max, v));
+  };
+  const clampAll = () => {
+    'worklet';
+    const maxX = (w.value * (scale.value - 1)) / 2;
+    const maxY = (h.value * (scale.value - 1)) / 2;
+    tx.value = clamp(tx.value, Math.max(0, maxX));
+    ty.value = clamp(ty.value, Math.max(0, maxY));
   };
 
-  const checkHit = (px: number, py: number) => {
-    const { w, h } = frameRef.current;
-    const nx = px / w;
-    const ny = py / h;
-    for (const hs of hotspots) {
-      if (found.includes(hs.id)) continue;
-      const d = Math.hypot(nx - hs.x, ny - hs.y);
-      if (d <= (hs.r ?? 0.11)) {
-        if (hapticsEnabled) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
-        collect(hs.id, hs.clueText ?? hs.label);
-        tryUnlock('eagle_eye');
-        return;
-      }
-    }
-  };
+  const pinch = Gesture.Pinch()
+    .onBegin(() => { saved.value = scale.value; })
+    .onUpdate((e) => { scale.value = Math.min(MAX_SCALE, Math.max(1, saved.value * e.scale)); })
+    .onEnd(() => {
+      if (scale.value <= 1) { scale.value = withTiming(1); tx.value = withTiming(0); ty.value = withTiming(0); }
+      else clampAll();
+    });
 
   const pan = Gesture.Pan()
-    .minDistance(0)
-    .onBegin((e) => { fx.value = e.x; fy.value = e.y; show.value = withTiming(1, { duration: 120 }); runOnJS(checkHit)(e.x, e.y); })
-    .onUpdate((e) => { fx.value = e.x; fy.value = e.y; runOnJS(checkHit)(e.x, e.y); })
-    .onFinalize(() => { show.value = withTiming(0, { duration: 160 }); });
+    .onBegin(() => { stx.value = tx.value; sty.value = ty.value; })
+    .onUpdate((e) => {
+      if (scale.value <= 1) return;
+      const maxX = (w.value * (scale.value - 1)) / 2;
+      const maxY = (h.value * (scale.value - 1)) / 2;
+      tx.value = clamp(stx.value + e.translationX, Math.max(0, maxX));
+      ty.value = clamp(sty.value + e.translationY, Math.max(0, maxY));
+    });
 
-  const loupeStyle = useAnimatedStyle(() => ({
-    opacity: show.value,
-    transform: [{ translateX: fx.value - LOUPE / 2 }, { translateY: fy.value - LOUPE / 2 - LIFT }],
-  }));
-  const innerStyle = useAnimatedStyle(() => ({
-    width: frame.w * ZOOM,
-    height: frame.h * ZOOM,
-    transform: [{ translateX: -fx.value * ZOOM + LOUPE / 2 }, { translateY: -fy.value * ZOOM + LOUPE / 2 }],
-  }));
+  const doubleTap = Gesture.Tap().numberOfTaps(2).onEnd(() => {
+    if (scale.value > 1) { scale.value = withTiming(1); tx.value = withTiming(0); ty.value = withTiming(0); }
+    else scale.value = withTiming(2.5);
+  });
 
-  const foundCount = hotspots.filter((h) => found.includes(h.id)).length;
-  const allFound = foundCount === hotspots.length;
+  const gesture = Gesture.Race(doubleTap, Gesture.Simultaneous(pan, pinch));
+  const imgStyle = useAnimatedStyle(() => ({ transform: [{ translateX: tx.value }, { translateY: ty.value }, { scale: scale.value }] }));
 
   return (
-    <View style={styles.wrap}>
-      <View style={styles.bar}>
-        <Animated.Text onPress={onBack} style={styles.back}>
-          <FontAwesome5 name="chevron-left" size={16} color="#fff" />  Photos
-        </Animated.Text>
-        <View style={styles.counter}>
-          <FontAwesome5 name="search" size={11} color={allFound ? colors.success : colors.warning} />
-          <Text style={[styles.counterText, { color: allFound ? colors.success : colors.warning }]}>
-            {foundCount}/{hotspots.length} DETAILS
-          </Text>
-        </View>
+    <View style={styles.screen}>
+      <Pressable style={styles.close} onPress={onBack} hitSlop={12}>
+        <FontAwesome5 name="chevron-left" size={18} color="#fff" />
+        <Text style={styles.closeText}>Photos</Text>
+      </Pressable>
+
+      <View style={styles.stage} onLayout={onLayout}>
+        <GestureDetector gesture={gesture}>
+          <Animated.View style={styles.fill}>
+            {source
+              ? <Animated.Image source={source} style={[styles.img, imgStyle]} resizeMode="contain" />
+              : <View style={styles.fill}><FontAwesome5 name="image" size={48} color="#444" /></View>}
+          </Animated.View>
+        </GestureDetector>
       </View>
 
-      <GestureDetector gesture={pan}>
-        <View style={styles.frame} onLayout={onLayout}>
-          {source ? <Image source={source} style={StyleSheet.absoluteFill} resizeMode="cover" /> : <View style={[StyleSheet.absoluteFill, styles.ph]}><FontAwesome5 name="image" size={48} color="#444" /></View>}
-
-          {/* markers for details already found */}
-          {hotspots.map((h) => found.includes(h.id) && (
-            <View key={h.id} pointerEvents="none" style={[styles.marker, { left: h.x * frame.w - 16, top: h.y * frame.h - 16 }]}>
-              <View style={styles.markerRing} />
-            </View>
-          ))}
-
-          {/* the magnifier */}
-          <Animated.View pointerEvents="none" style={[styles.loupe, loupeStyle]}>
-            <Animated.View style={innerStyle}>
-              {source && <Image source={source} style={{ width: frame.w * ZOOM, height: frame.h * ZOOM }} resizeMode="cover" />}
-            </Animated.View>
-            <View style={styles.loupeGlare} pointerEvents="none" />
-          </Animated.View>
-        </View>
-      </GestureDetector>
-
       <View style={styles.footer}>
-        {allFound ? (
-          <Text style={styles.done}>✓ Every hidden detail uncovered.</Text>
-        ) : (
-          <Text style={styles.hint}>
-            <FontAwesome5 name="search-plus" size={12} color={colors.accent} />  Drag the magnifier across the photo to find what was missed.
-          </Text>
+        <Text style={styles.hint}>Pinch to zoom · double-tap to reset · drag to look around</Text>
+        {photo.clueId && (
+          <Pressable
+            onLongPress={() => promptCollect(photo.clueId!, photo.clueText, photo.clueText ?? 'Photo')}
+            delayLongPress={300}
+            style={[styles.logBtn, found && styles.logged]}
+          >
+            <FontAwesome5 name={found ? 'check' : 'folder-plus'} size={13} color="#0A0A0F" />
+            <Text style={styles.logText}>{found ? 'LOGGED TO EVIDENCE' : 'HOLD TO LOG AS EVIDENCE'}</Text>
+          </Pressable>
         )}
       </View>
     </View>
@@ -125,18 +108,15 @@ export function ForensicPhoto({ source, photo, onBack }: Props) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, backgroundColor: '#000' },
-  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 12 },
-  back: { color: '#fff', fontSize: 16 },
-  counter: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
-  counterText: { fontFamily: fonts.monoBold, fontSize: 11, letterSpacing: 1 },
-  frame: { flex: 1, overflow: 'hidden', backgroundColor: '#111' },
-  ph: { alignItems: 'center', justifyContent: 'center' },
-  marker: { position: 'absolute', width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
-  markerRing: { width: 32, height: 32, borderRadius: 16, borderWidth: 2.5, borderColor: colors.success, backgroundColor: 'rgba(61,214,140,0.15)' },
-  loupe: { position: 'absolute', width: LOUPE, height: LOUPE, borderRadius: LOUPE / 2, overflow: 'hidden', borderWidth: 3, borderColor: 'rgba(255,255,255,0.85)', backgroundColor: '#000', shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 10, elevation: 10 },
-  loupeGlare: { position: 'absolute', top: 8, left: 14, width: 30, height: 14, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.18)', transform: [{ rotate: '-20deg' }] },
-  footer: { paddingHorizontal: 16, paddingVertical: 14 },
-  hint: { color: 'rgba(255,255,255,0.75)', fontFamily: fonts.mono, fontSize: 12, textAlign: 'center', lineHeight: 18 },
-  done: { color: colors.success, fontFamily: fonts.monoBold, fontSize: 13, textAlign: 'center' },
+  screen: { flex: 1, backgroundColor: '#000' },
+  close: { position: 'absolute', top: 44, left: spacing.md, zIndex: 5, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  closeText: { color: '#fff', fontSize: 16 },
+  stage: { flex: 1, overflow: 'hidden' },
+  fill: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  img: { width: '100%', height: '100%' },
+  footer: { position: 'absolute', bottom: 36, left: 0, right: 0, alignItems: 'center', gap: spacing.md },
+  hint: { color: 'rgba(255,255,255,0.65)', fontFamily: fonts.mono, fontSize: 12, textAlign: 'center', paddingHorizontal: spacing.lg },
+  logBtn: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, backgroundColor: colors.accent, borderRadius: 999, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
+  logged: { backgroundColor: colors.success },
+  logText: { color: '#0A0A0F', fontFamily: fonts.display, fontSize: 13, letterSpacing: 1 },
 });
