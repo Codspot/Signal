@@ -1,0 +1,297 @@
+{
+  "id": "case_last_orders",
+  "title": "LAST ORDERS",
+  "subtitle": "The bar was locked from the inside. So was the till.",
+  "cover": "cover.jpg",
+  "difficulty": 3,
+  "estimatedTime": 25,
+  "dailyCase": false,
+  "releaseDate": "2026-07-15",
+
+  "characters": {
+    "victim": {
+      "name": "Rehan Dsouza",
+      "age": 38,
+      "occupation": "Bar Owner",
+      "photo": "victim_rehan.jpg",
+      "dob": "14 August 1987",
+      "voiceId": "male_calm"
+    },
+    "suspects": [
+      {
+        "id": "karan_shetty",
+        "name": "Karan Shetty",
+        "relation": "Business Partner",
+        "photo": "suspect_karan.jpg",
+        "guilty": true,
+        "motive": "Bury the money he'd been skimming before Monday's audit",
+        "alibi": "Says he cabbed home at 12:10 AM, right after closing",
+        "alibiBreaker": "cctv_rear_001",
+        "persona": "Warm, backslapping, calls Rehan 'my brother' constantly. Deflects with grief and twenty years of shared history. Turns sharp, precise and lawyerly the instant money or numbers come up; corrects himself when cornered.",
+        "voiceId": "male_nervous"
+      },
+      {
+        "id": "meera_fernandes",
+        "name": "Meera Fernandes",
+        "relation": "Head Chef (fired that week)",
+        "photo": "suspect_meera.jpg",
+        "guilty": false,
+        "motive": "Rehan fired her three days earlier after a public blow-up",
+        "alibi": "Home by midnight — a food delivery timestamp proves it",
+        "persona": "Blunt, proud, still furious about the firing and won't hide it. Honest to a fault, swears freely, but has nothing to conceal and says so plainly.",
+        "voiceId": "female_worried"
+      }
+    ]
+  },
+
+  "devices": {
+    "phone": {
+      "owner": "Rehan Dsouza",
+      "locked": true,
+      "passcode": "1408",
+      "passcodeHint": "People use their own birthday. His is in the case file — enter it as day, then month.",
+      "wallpaper": "wallpaper.jpg",
+      "lockDate": "Sunday, 3 May",
+      "apps": {
+        "messages": [
+          {
+            "contact": "Sunil (Accountant)",
+            "thread": [
+              {
+                "sender": "Sunil",
+                "text": "Rehan, the 40 lakh gap is real. It's all routed through 'Coastal Supplies' — that vendor's account traces back to Karan. We need to talk before the audit.",
+                "time": "Sat 8:15 PM",
+                "isClue": true,
+                "clueId": "msg_gap_001",
+                "clueText": "The accountant warned Rehan that ₹40 lakh was missing, routed through a shell vendor tied to Karan."
+              },
+              { "sender": "Rehan", "text": "Come by after closing. I'll pull the ledger.", "time": "Sat 8:18 PM" }
+            ]
+          },
+          {
+            "contact": "Karan Shetty",
+            "thread": [
+              {
+                "sender": "Rehan",
+                "text": "Auditor starts Monday. Full books, every vendor. No surprises, yeah?",
+                "time": "Sat 9:40 PM",
+                "isClue": true,
+                "clueId": "msg_audit_001",
+                "clueText": "Rehan told Karan a full audit would start Monday — hours before he died."
+              },
+              { "sender": "Karan", "text": "Relax, brother. It's all clean.", "time": "Sat 9:42 PM" }
+            ]
+          },
+          {
+            "contact": "Meera (Chef)",
+            "thread": [
+              {
+                "sender": "Meera",
+                "text": "You'll regret firing me. I MADE that kitchen. You're nothing without me.",
+                "time": "Wed 2:10 PM",
+                "isClue": true,
+                "clueId": "msg_meera_001",
+                "clueText": "Meera threatened Rehan after he fired her three days earlier."
+              }
+            ]
+          }
+        ],
+        "notes": [
+          {
+            "title": "PINs",
+            "body": "Bar safe: 90-14\nBank app: 7732",
+            "date": "Feb 2",
+            "isClue": true,
+            "clueId": "note_pins_001",
+            "clueText": "Rehan kept his PINs in a note — the bank app PIN is 7732."
+          },
+          {
+            "title": "Sort this out",
+            "body": "Buy Karan out? Ask the lawyer about the partnership + the key-man policy. Can't keep covering him.",
+            "date": "Apr 28",
+            "isClue": true,
+            "clueId": "note_buyout_001",
+            "clueText": "Rehan was planning to buy Karan out and mentioned a 'key-man' insurance policy."
+          }
+        ],
+        "photos": [
+          { "file": "photo_opening_night.jpg", "date": "2 Mar 2019" },
+          { "file": "photo_new_cocktail.jpg", "date": "Apr 30" },
+          {
+            "file": "evidence_bar_1255.jpg",
+            "date": "Sun 12:55 AM",
+            "isClue": true,
+            "clueId": "photo_001",
+            "clueText": "A photo timestamped 12:55 AM shows Rehan alone in the closed bar — alive, long after Karan says he left."
+          },
+          { "file": "photo_cellar_stock.jpg", "date": "Apr 12" }
+        ],
+        "callLog": [
+          {
+            "name": "Karan Shetty",
+            "type": "incoming",
+            "time": "Sun 1:02 AM",
+            "isClue": true,
+            "clueId": "call_001",
+            "clueText": "Karan called Rehan at 1:02 AM — supposedly an hour after he'd gone home."
+          },
+          { "name": "Sunil (Accountant)", "type": "incoming", "time": "Sat 8:14 PM", "duration": "6m 20s" },
+          { "name": "Meera (Chef)", "type": "missed", "time": "Wed 2:05 PM" }
+        ],
+        "maps": [
+          { "savedLocation": "Meridian Bar", "savedTime": "Daily" },
+          {
+            "savedLocation": "Coastal Supplies, Vashi",
+            "savedTime": "Sat 8:22 PM",
+            "isClue": true,
+            "clueId": "maps_001",
+            "clueText": "Rehan saved the address of 'Coastal Supplies' — the shell vendor — the night he died."
+          }
+        ],
+        "browserHistory": [
+          {
+            "url": "forensic auditor Mumbai partnership fraud",
+            "date": "Sat",
+            "isClue": true,
+            "clueId": "browser_001",
+            "clueText": "Rehan researched forensic auditors and partnership fraud the day he died."
+          },
+          { "url": "how to dissolve a business partnership India", "date": "Fri" }
+        ]
+      }
+    },
+    "bank": {
+      "locked": true,
+      "pin": "7732",
+      "pinHint": "Rehan saved his PINs in a note on his phone. Find it first.",
+      "records": [
+        {
+          "description": "Vendor payment — COASTAL SUPPLIES (recurring)",
+          "amount": -400000,
+          "date": "Monthly",
+          "location": "NEFT",
+          "isClue": true,
+          "clueId": "bank_embezzle_001",
+          "clueText": "The bar paid 'Coastal Supplies' ₹4 lakh a month for a year — a vendor no one can trace, controlled by Karan."
+        },
+        {
+          "description": "Cash night-deposit — MERIDIAN till",
+          "amount": 142000,
+          "date": "Sun",
+          "time": "1:05 AM",
+          "location": "Meridian Bar",
+          "isClue": true,
+          "clueId": "bank_001",
+          "clueText": "A ₹1,42,000 cash deposit hit the bar's account at 1:05 AM — someone was working the till after closing."
+        }
+      ]
+    },
+    "cctv": {
+      "footage": [
+        {
+          "file": "cctv_rear_entrance.jpg",
+          "location": "Meridian — Rear Entrance",
+          "timestamp": "Sun 1:03 AM",
+          "isClue": true,
+          "clueId": "cctv_rear_001",
+          "clueText": "The rear-door camera shows Karan letting himself back into the bar at 1:03 AM."
+        }
+      ]
+    }
+  },
+
+  "interrogation": {
+    "karan_shetty": {
+      "opening": "Rehan wasn't just my partner, Detective. He was my brother. Twenty years. Ask me anything.",
+      "questions": [
+        {
+          "id": "q_where",
+          "text": "When did you leave the bar on Saturday night?",
+          "answer": "Ten past twelve, give or take. Grabbed a cab off the main road and went straight home to bed.",
+          "isLie": true,
+          "lieExposedBy": "cctv_rear_001",
+          "lieReveal": "The rear-door camera has you letting yourself back in at 1:03 AM."
+        },
+        {
+          "id": "q_money",
+          "text": "The books show ₹40 lakh routed to 'Coastal Supplies.' What is that?",
+          "answer": "A supplier. Produce, liquor, ice. Totally normal — every bar has vendors.",
+          "isLie": true,
+          "lieExposedBy": "bank_embezzle_001",
+          "lieReveal": "Coastal Supplies is a shell. The account traces to you. ₹40 lakh over a year."
+        },
+        {
+          "id": "q_insurance",
+          "text": "You collect on a key-man policy now that Rehan's dead, don't you?",
+          "answer": "That's… standard for partnerships. It doesn't mean anything. I'm grieving, and you're counting my money.",
+          "isLie": false
+        }
+      ]
+    },
+    "meera_fernandes": {
+      "opening": "I hated him this week, I won't pretend I didn't. But I didn't touch him.",
+      "questions": [
+        {
+          "id": "q_threat",
+          "text": "You texted him: 'You'll regret firing me.' That's a threat.",
+          "answer": "It was a threat to poach his best staff and open across the road. I cook, Detective. I don't kill.",
+          "isLie": false
+        },
+        {
+          "id": "q_where",
+          "text": "Where were you after 11:30 that night?",
+          "answer": "Home by midnight, drinking cheap wine and crying about my career. My food delivery came at 12:40 — check the timestamp.",
+          "isLie": false
+        }
+      ]
+    }
+  },
+
+  "timeline": [
+    { "id": "t_gap", "order": 10, "time": "Sat 8:15 PM", "label": "Accountant warns Rehan: ₹40L missing via 'Coastal Supplies'", "source": "MESSAGES", "clueId": "msg_gap_001" },
+    { "id": "t_audit", "order": 20, "time": "Sat 9:40 PM", "label": "Rehan warns Karan the auditor starts Monday", "source": "MESSAGES", "clueId": "msg_audit_001" },
+    { "id": "t_close", "order": 30, "time": "Sun 12:00 AM", "label": "Last call — Meridian closes", "place": "Meridian Bar", "source": "ESTABLISHED" },
+    { "id": "t_claim", "order": 35, "time": "Sun · 12:10 AM", "label": "“I cabbed home at ten past twelve.”", "place": "Home", "source": "TESTIMONY", "claimBy": "karan_shetty", "contradicts": "t_cctv" },
+    { "id": "t_photo", "order": 38, "time": "Sun 12:55 AM", "label": "Rehan photographs himself alone in the closed bar — still alive", "place": "Meridian Bar", "source": "PHOTOS", "clueId": "photo_001" },
+    { "id": "t_cctv", "order": 40, "time": "Sun 1:03 AM", "label": "Karan re-enters the bar's rear door", "place": "Meridian Bar", "source": "CCTV", "clueId": "cctv_rear_001" },
+    { "id": "t_deposit", "order": 45, "time": "Sun 1:05 AM", "label": "₹1.42L cash night-deposit hits the bar account", "source": "BANK", "clueId": "bank_001" },
+    { "id": "t_found", "order": 50, "time": "Sun 8:30 AM", "label": "Rehan found dead at the foot of the cellar stairs", "place": "Meridian Bar", "source": "FORENSICS" }
+  ],
+
+  "solution": {
+    "culprit": "karan_shetty",
+    "requiredClues": ["msg_gap_001", "cctv_rear_001", "bank_embezzle_001"],
+    "bonusClues": ["msg_audit_001", "note_buyout_001", "note_pins_001", "call_001", "photo_001", "maps_001", "browser_001", "bank_001", "msg_meera_001"],
+    "deduction": {
+      "methodOptions": [
+        { "id": "staged_fall", "label": "Pushed him down the cellar stairs, staged a drunk fall" },
+        { "id": "poison", "label": "Poisoned his last drink" },
+        { "id": "hired", "label": "Paid someone else to do it" },
+        { "id": "accident", "label": "It really was a drunken accident" }
+      ],
+      "correctMethod": "staged_fall",
+      "motiveOptions": [
+        { "id": "embezzlement", "label": "Bury the ₹40 lakh he stole before the audit" },
+        { "id": "insurance", "label": "Cash in the key-man insurance payout" },
+        { "id": "frame_chef", "label": "Pin it on the chef he'd just fired" },
+        { "id": "falling_out", "label": "A personal feud between old partners" }
+      ],
+      "correctMotive": "embezzlement",
+      "provingClues": ["msg_gap_001", "bank_embezzle_001", "cctv_rear_001"]
+    },
+    "endingFull": "Karan had bled the bar for a year through a shell vendor. When Rehan's auditor threatened to expose it on Monday, Karan came back after closing, put his 'brother' down the cellar stairs, and dressed it as one last drunken night. The trace to Coastal Supplies and the 1:03 AM camera hang it on him.",
+    "endingPartial": "You named Karan — but without the money trail and the rear-door camera, his lawyer calls it a coincidence and a drunk man's fall.",
+    "endingWrong": "Wrong call. Karan collects the insurance, keeps the bar, and pours himself a drink."
+  },
+
+  "scoring": {
+    "basePoints": 1000,
+    "timeBonus": 0,
+    "clueBonus": 50,
+    "liesCaughtBonus": 100,
+    "wrongAccusationPenalty": 400,
+    "methodBonus": 300,
+    "motiveBonus": 300,
+    "redHerringPenalty": 75
+  }
+}

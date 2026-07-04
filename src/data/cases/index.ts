@@ -1,12 +1,13 @@
 import type { DetectiveCase } from '../caseSchema';
+import caseLastOrders from './case_last_orders';
 
 /**
- * No bundled cases for now — the library starts EMPTY and fills in only from
- * published Supabase cases. The case_001 / case_daily files still live in this
- * folder as authoring templates; add them back here (or publish via Supabase)
- * to make cases appear again.
+ * Bundled cases. In production the library is Supabase-driven and starts empty;
+ * for now we ship ONE playable test case ("Last Orders", with real generated
+ * art) so the app can be exercised end-to-end offline. Remove it here once
+ * cases are published via Supabase.
  */
-export const BUNDLED_CASES: DetectiveCase[] = [];
+export const BUNDLED_CASES: DetectiveCase[] = [caseLastOrders];
 
 // Live registry: replaced by backend cases once loaded.
 const registry = { cases: BUNDLED_CASES };
