@@ -8,6 +8,8 @@
  * plugin + your AdMob app IDs in app.json, build a dev client, then swap the
  * TestIds below for your real ad unit IDs.
  */
+import { useSimAdStore } from '../stores/simAdStore';
+
 export type AdResult = { rewarded: boolean; error?: 'no_ad' | 'failed' };
 
 // Optional native module — absent in Expo Go.
@@ -30,7 +32,8 @@ const INTERSTITIAL_UNIT = mod?.TestIds?.INTERSTITIAL ?? 'ca-app-pub-394025609994
 /** Show a rewarded video. Resolves { rewarded:true } only if the user earned it. */
 export async function showRewardedAd(): Promise<AdResult> {
   if (!mod) {
-    await new Promise((r) => setTimeout(r, 600)); // simulate a short clip
+    // Expo Go → full-screen simulated video ad (real AdMob needs a dev build).
+    await useSimAdStore.getState().show();
     return { rewarded: true };
   }
   return new Promise<AdResult>((resolve) => {

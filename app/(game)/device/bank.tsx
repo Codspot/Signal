@@ -3,11 +3,14 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import { tap } from '../../../src/services/feedback';
 import { DeviceShell } from '../../../src/components/device/DeviceShell';
 import { ClueItem } from '../../../src/components/phone/ClueItem';
 import type { BankDevice } from '../../../src/data/caseSchema';
 import { getCaseById } from '../../../src/data/cases';
 import { useCaseStore } from '../../../src/stores/caseStore';
+import { useRewardStore } from '../../../src/stores/rewardStore';
 import { useEvidenceStore } from '../../../src/stores/evidenceStore';
 import { useGameStore } from '../../../src/stores/gameStore';
 import { colors, fonts, spacing } from '../../../src/theme';
@@ -46,7 +49,7 @@ function BankBody({ bank }: { bank: BankDevice }) {
   const unlocked = !bank.locked || pinOk || alreadyOpen || (!bank.pin && collectedHasUnlock);
 
   if (!unlocked) {
-    return <LockedBank bank={bank} onUnlock={() => { setPinOk(true); if (activeCaseId) unlockDevice(activeCaseId, 'bank'); }} />;
+    return <LockedBank bank={bank} onUnlock={() => { setPinOk(true); useRewardStore.getState().show({ kind: 'unlock', label: 'RECORDS UNLOCKED' }); if (activeCaseId) unlockDevice(activeCaseId, 'bank'); }} />;
   }
 
   return (
@@ -94,10 +97,12 @@ function LockedBank({ bank, onUnlock }: { bank: BankDevice; onUnlock: () => void
   const [entry, setEntry] = useState('');
   const [wrong, setWrong] = useState(false);
   const [showHint, setShowHint] = useState(false);
+  const shake = useSharedValue(0);
   const pin = bank.pin ?? '';
   const len = pin.length || 4;
 
   const press = (k: string) => {
+    tap();
     if (k === 'del') { setEntry((e) => e.slice(0, -1)); setWrong(false); return; }
     if (entry.length >= len) return;
     const next = entry + k;
@@ -108,9 +113,12 @@ function LockedBank({ bank, onUnlock }: { bank: BankDevice; onUnlock: () => void
       setEntry(next); setTimeout(onUnlock, 140);
     } else {
       if (hapticsEnabled) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
-      setWrong(true); setTimeout(() => setEntry(''), 320);
+      setWrong(true);
+      shake.value = withSequence(withTiming(-10, { duration: 50 }), withTiming(10, { duration: 50 }), withTiming(-7, { duration: 50 }), withTiming(7, { duration: 50 }), withTiming(0, { duration: 50 }));
+      setTimeout(() => setEntry(''), 320);
     }
   };
+  const dotsStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value }] }));
 
   return (
     <View>
@@ -132,11 +140,11 @@ function LockedBank({ bank, onUnlock }: { bank: BankDevice; onUnlock: () => void
 
       {/* PIN pad */}
       <Text style={styles.pinTitle}>ENTER BANK PIN</Text>
-      <View style={styles.dots}>
+      <Animated.View style={[styles.dots, dotsStyle]}>
         {Array.from({ length: len }).map((_, i) => (
           <View key={i} style={[styles.dot, i < entry.length && styles.dotOn, wrong && styles.dotWrong]} />
         ))}
-      </View>
+      </Animated.View>
       {wrong && <Text style={styles.wrongText}>Wrong PIN. Try again.</Text>}
       <View style={styles.pad}>
         {['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'].map((k, i) => (

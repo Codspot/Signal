@@ -59,6 +59,7 @@ export function extractClues(c: DetectiveCase): Map<string, ClueInfo> {
 
   c.devices.bank?.records.forEach((r) => push(map, r, '🏦', 'Bank', r.description));
   c.devices.cctv?.footage.forEach((f) => push(map, f, '📹', 'CCTV', f.location, f.file));
+  c.devices.locker?.items.forEach((it) => push(map, it, '🔐', 'Locker', it.name, it.image));
 
   return map;
 }

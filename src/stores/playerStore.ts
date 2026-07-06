@@ -36,8 +36,9 @@ export function rankProgress(score: number): { current: string; next: string | n
 export const COIN_REWARDS = {
   clueFound: 15,
   bonusClueFound: 25,
-  caseSolved: 150,
-  rewardedVideo: 100,
+  caseSolved: 120,      // base payout for naming the right culprit
+  fullSolveBonus: 180,  // extra for a PERFECT verdict (method + motive + proof) → 300 total
+  rewardedVideo: 50,    // a supplement, not a jackpot (≈ 3 clues) so real play pays best
 } as const;
 
 /** One-time welcome bonus granted only when a brand-new account is created. */
@@ -152,6 +153,10 @@ export const usePlayerStore = create<PlayerState>()(persist((set, get) => ({
 }), {
   name: 'signal-player',
   storage: zustandStorage,
+  version: 1,
+  // identity migration for now — bump `version` + branch here when a field's
+  // shape changes, so an app update never corrupts or wipes saved progress.
+  migrate: (state) => state as PlayerState,
   partialize: (s) => ({
     detectiveName: s.detectiveName,
     totalScore: s.totalScore,

@@ -39,6 +39,7 @@ export function EvidenceBoard({ detectiveCase, topInset, bottomInset, onExit }: 
   const collectedClueIds = useEvidenceStore((s) => s.collectedClueIds);
   const connections = useEvidenceStore((s) => s.connections);
   const addConnection = useEvidenceStore((s) => s.addConnection);
+  const removeConnection = useEvidenceStore((s) => s.removeConnection);
   const hapticsEnabled = useGameStore((s) => s.hapticsEnabled);
 
   const clueMap = useMemo(() => extractClues(detectiveCase), [detectiveCase]);
@@ -76,6 +77,7 @@ export function EvidenceBoard({ detectiveCase, topInset, bottomInset, onExit }: 
   const isKey = useCallback((a: string, b: string) => required.has(a) && required.has(b), [required]);
   const importanceOf = (id: string): Importance => (required.has(id) ? 'crucial' : bonus.has(id) ? 'relevant' : 'logged');
 
+  const [linkToast, setLinkToast] = useState(false);
   const [openClue, setOpenClue] = useState<ClueInfo | null>(null);
   const [fullImage, setFullImage] = useState(false);
   const [breakthrough, setBreakthrough] = useState(false);
@@ -106,22 +108,33 @@ export function EvidenceBoard({ detectiveCase, topInset, bottomInset, onExit }: 
     if (!from) return;
     const canvasX = (absX - cx.value) / scale.value;
     const canvasY = (absY - cy.value) / scale.value;
+    // pick the NEAREST card whose rect contains the drop point (not first-match,
+    // which links the wrong card when cards overlap/rotate)
     let hit: string | null = null;
+    let best = Infinity;
     for (const id of Object.keys(positions)) {
       if (id === from) continue;
       const p = positions[id];
-      if (canvasX >= p.x.value && canvasX <= p.x.value + CARD_W && canvasY >= p.y.value && canvasY <= p.y.value + CARD_H) { hit = id; break; }
+      if (canvasX >= p.x.value && canvasX <= p.x.value + CARD_W && canvasY >= p.y.value && canvasY <= p.y.value + CARD_H) {
+        const dx = canvasX - (p.x.value + CARD_W / 2);
+        const dy = canvasY - (p.y.value + CARD_H / 2);
+        const d = dx * dx + dy * dy;
+        if (d < best) { best = d; hit = id; }
+      }
     }
     if (!hit) return;
+    const existed = connections.some((c) => (c.from === from && c.to === hit) || (c.from === hit && c.to === from));
     addConnection(from, hit);
     if (isKey(from, hit)) {
       if (hapticsEnabled) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setBreakthrough(true);
       setTimeout(() => setBreakthrough(false), 1600);
-    } else if (hapticsEnabled) {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    } else if (!existed) {
+      if (hapticsEnabled) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      setLinkToast(true);
+      setTimeout(() => setLinkToast(false), 1300);
     }
-  }, [stringFrom, positions, cx, cy, scale, addConnection, isKey, hapticsEnabled]);
+  }, [stringFrom, positions, cx, cy, scale, addConnection, isKey, hapticsEnabled, connections]);
 
   const keyPairsTotal = (required.size * (required.size - 1)) / 2;
   const keyLinks = connections.filter((c) => isKey(c.from, c.to)).length;
@@ -194,6 +207,13 @@ export function EvidenceBoard({ detectiveCase, topInset, bottomInset, onExit }: 
         </View>
       )}
 
+      {linkToast && !breakthrough && (
+        <View pointerEvents="none" style={styles.linkToast}>
+          <FontAwesome5 name="link" size={11} color={colors.text} />
+          <Text style={styles.linkToastText}>EVIDENCE LINKED</Text>
+        </View>
+      )}
+
       {/* ── Evidence detail modal ── */}
       <Modal visible={!!openClue} transparent animationType="fade" onRequestClose={() => setOpenClue(null)} statusBarTranslucent>
         <Pressable style={styles.modalBackdrop} onPress={() => setOpenClue(null)}>
@@ -213,6 +233,27 @@ export function EvidenceBoard({ detectiveCase, topInset, bottomInset, onExit }: 
                     <View style={styles.expandChip}><FontAwesome5 name="expand" size={11} color="#fff" /><Text style={styles.expandText}>FULL SCREEN</Text></View>
                   </Pressable>
                 )}
+                {(() => {
+                  const links = connections.filter((c) => c.from === openClue.id || c.to === openClue.id);
+                  if (!links.length) return null;
+                  return (
+                    <View style={styles.linksList}>
+                      <Text style={styles.linksListLabel}>CONNECTED TO</Text>
+                      {links.map((c, i) => {
+                        const otherId = c.from === openClue.id ? c.to : c.from;
+                        const other = clueMap.get(otherId);
+                        return (
+                          <View key={i} style={styles.linkRow}>
+                            <Text style={styles.linkRowText} numberOfLines={1}>{other?.label ?? otherId}</Text>
+                            <Pressable onPress={() => removeConnection(c.from, c.to)} hitSlop={8} accessibilityLabel="Remove connection">
+                              <FontAwesome5 name="unlink" size={13} color={colors.stampRed} />
+                            </Pressable>
+                          </View>
+                        );
+                      })}
+                    </View>
+                  );
+                })()}
                 <Pressable style={styles.closeBtn} onPress={() => setOpenClue(null)}>
                   <Text style={styles.closeBtnText}>CLOSE</Text>
                 </Pressable>
@@ -266,6 +307,12 @@ const styles = StyleSheet.create({
   detailStamp: { borderWidth: 1.5, borderRadius: 2, paddingHorizontal: 5, paddingVertical: 1, transform: [{ rotate: '-4deg' }] },
   detailStampText: { fontFamily: fonts.display, fontSize: 10, letterSpacing: 1 },
   detailSource: { color: '#6b6453', fontFamily: fonts.mono, fontSize: 11, letterSpacing: 1 },
+  linksList: { gap: 6, borderTopWidth: 1, borderTopColor: '#cabfa0', paddingTop: spacing.sm },
+  linksListLabel: { fontFamily: fonts.monoBold, fontSize: 9, color: '#6b6453', letterSpacing: 2 },
+  linkRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
+  linkRowText: { flex: 1, fontFamily: fonts.mono, fontSize: 12, color: '#1a1308' },
+  linkToast: { position: 'absolute', bottom: 140, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(10,10,15,0.92)', borderWidth: 1, borderColor: colors.border, borderRadius: 999, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
+  linkToastText: { fontFamily: fonts.monoBold, fontSize: 11, color: colors.text, letterSpacing: 1 },
   detailImgWrap: { width: '100%', aspectRatio: 4 / 3, backgroundColor: '#111', borderRadius: 3, overflow: 'hidden' },
   detailImg: { width: '100%', height: '100%' },
   expandChip: { position: 'absolute', bottom: 8, right: 8, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(0,0,0,0.6)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999 },

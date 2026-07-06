@@ -1,20 +1,19 @@
 import type { DetectiveCase, Suspect } from '../data/caseSchema';
 import { extractClues, type ClueInfo } from '../data/clues';
+import { isSupabaseConfigured, supabase } from './supabaseClient';
 
 /**
- * AI-driven interrogation (DEV PROTOTYPE — Google Gemini).
+ * AI-driven interrogation via the Supabase `interrogate` Edge Function.
  *
- * Calls the Gemini API directly with the user's key (raw fetch). The key is read
- * from EXPO_PUBLIC_GEMINI_API_KEY, which Expo inlines at build time.
- *
- * ⚠️ Shipping an API key in a mobile app is NOT production-safe. For launch this
- * call must move behind a backend proxy (Supabase Edge Function — Week 5).
+ * The Gemini key lives ONLY on the server (a function secret) — this client
+ * never sees it. We send the prompt + the user's access token; the function
+ * verifies the user and relays to Gemini. No key is shipped in the app.
  */
 
-// Override the model without touching code via EXPO_PUBLIC_GEMINI_MODEL
-// (e.g. gemini-flash-latest, gemini-2.5-flash-lite).
-const MODEL = process.env.EXPO_PUBLIC_GEMINI_MODEL || 'gemini-2.5-flash';
-const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
+const PROXY_URL = process.env.EXPO_PUBLIC_SUPABASE_URL
+  ? `${process.env.EXPO_PUBLIC_SUPABASE_URL}/functions/v1/interrogate`
+  : '';
+const ANON = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '';
 
 export interface AiTurn {
   role: 'user' | 'assistant';
@@ -41,8 +40,9 @@ const RESPONSE_SCHEMA = {
   required: ['reply', 'exposedClueId', 'rattled'],
 } as const;
 
+/** Interrogation AI is available when the backend proxy is configured. */
 export function hasApiKey(): boolean {
-  return !!process.env.EXPO_PUBLIC_GEMINI_API_KEY;
+  return isSupabaseConfigured() && !!PROXY_URL;
 }
 
 function buildSystemPrompt(
@@ -93,7 +93,8 @@ function buildSystemPrompt(
     .join('\n');
 }
 
-/** Ask the AI suspect a free-text question. Throws on missing key / API error. */
+/** Ask the AI suspect a free-text question via the server proxy. Throws on any
+ *  transport/auth error (the screen catches it and falls back gracefully). */
 export async function askSuspect(
   c: DetectiveCase,
   suspect: Suspect,
@@ -101,12 +102,10 @@ export async function askSuspect(
   history: AiTurn[],
   userText: string,
 ): Promise<SuspectReply> {
-  const key = process.env.EXPO_PUBLIC_GEMINI_API_KEY;
-  if (!key) {
-    throw new Error(
-      'No API key. Set EXPO_PUBLIC_GEMINI_API_KEY and restart the dev server.',
-    );
-  }
+  if (!supabase || !PROXY_URL) throw new Error('Interrogation is offline right now.');
+  const { data: { session } } = await supabase.auth.getSession();
+  const token = session?.access_token;
+  if (!token) throw new Error('Sign in to interrogate the suspect.');
 
   const clueMap = extractClues(c);
   const collected = collectedClueIds
@@ -114,18 +113,19 @@ export async function askSuspect(
     .filter(Boolean) as ClueInfo[];
 
   const contents = [
-    ...history.map((t) => ({
-      role: t.role === 'user' ? 'user' : 'model',
-      parts: [{ text: t.text }],
-    })),
+    ...history.map((t) => ({ role: t.role === 'user' ? 'user' : 'model', parts: [{ text: t.text }] })),
     { role: 'user', parts: [{ text: userText }] },
   ];
   // Gemini expects the first turn to be from the user.
   while (contents.length && contents[0].role === 'model') contents.shift();
 
-  const res = await fetch(`${API_URL}?key=${encodeURIComponent(key)}`, {
+  const res = await fetch(PROXY_URL, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: {
+      'content-type': 'application/json',
+      apikey: ANON,
+      Authorization: `Bearer ${token}`,
+    },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: buildSystemPrompt(c, suspect, collected) }] },
       contents,
@@ -134,8 +134,6 @@ export async function askSuspect(
         responseSchema: RESPONSE_SCHEMA,
         maxOutputTokens: 600,
         temperature: 0.9,
-        // Disable Gemini 2.5 "thinking" so the token budget goes to the JSON
-        // answer (otherwise thinking can consume it all → empty response).
         thinkingConfig: { thinkingBudget: 0 },
       },
     }),
@@ -143,27 +141,15 @@ export async function askSuspect(
 
   if (!res.ok) {
     const body = await res.text().catch(() => '');
-    if (res.status === 429) {
-      throw new Error(
-        `Gemini quota exhausted (429). Your key's free-tier quota is used up — wait for the daily reset, switch models via EXPO_PUBLIC_GEMINI_MODEL, or use a key with billing enabled.`,
-      );
-    }
-    if (res.status === 400 || res.status === 403) {
-      throw new Error(
-        `Gemini rejected the key (${res.status}). Make sure it's an API key from aistudio.google.com/apikey (starts with "AIza").`,
-      );
-    }
-    throw new Error(`Gemini API ${res.status}: ${body.slice(0, 160)}`);
+    if (res.status === 401) throw new Error('Your session expired — sign in again.');
+    if (res.status === 429) throw new Error('Too many questions too fast — give it a moment.');
+    throw new Error(`Interrogation error ${res.status}: ${body.slice(0, 160)}`);
   }
 
   const data = await res.json();
   const text: string | undefined = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) throw new Error('Empty response from Gemini.');
+  if (!text) throw new Error('The suspect said nothing usable — try rephrasing.');
 
   const parsed = JSON.parse(text) as SuspectReply;
-  return {
-    reply: parsed.reply,
-    exposedClueId: parsed.exposedClueId ?? null,
-    rattled: !!parsed.rattled,
-  };
+  return { reply: parsed.reply, exposedClueId: parsed.exposedClueId ?? null, rattled: !!parsed.rattled };
 }

@@ -2,8 +2,20 @@ import { useEffect, useRef } from 'react';
 import { useCaseStore, type CaseProgress, type DeviceKey } from '../stores/caseStore';
 import { useEvidenceStore } from '../stores/evidenceStore';
 import { usePlayerStore } from '../stores/playerStore';
-import { useAuth } from './auth';
+import { useAuth, type Profile } from './auth';
 import { supabase } from './supabaseClient';
+import { syncFlags } from './syncFlags';
+
+/** Fetch the profile row, retrying briefly for the sign-up insert-trigger race. */
+async function fetchProfile(uid: string): Promise<Profile | null> {
+  if (!supabase) return null;
+  for (let i = 0; i < 3; i++) {
+    const { data } = await supabase.from('profiles').select('*').eq('id', uid).maybeSingle();
+    if (data) return data as Profile;
+    await new Promise((r) => setTimeout(r, 400));
+  }
+  return null;
+}
 
 /**
  * The bridge between local Zustand stores and Supabase. Renders nothing.
@@ -23,33 +35,41 @@ export function CloudSync() {
   // reset the one-shot guard whenever the account changes (login/logout/switch)
   useEffect(() => { didInitial.current = false; }, [uid]);
 
-  // ── 1. initial sync when the profile arrives ──────────────────────────────
+  // ── 1. initial sync — runs once per account, gated on the SESSION (not the
+  //       profile, which can arrive late due to the insert trigger race) ──────
   useEffect(() => {
-    if (!supabase || !uid || !profile || didInitial.current) return;
-    didInitial.current = true;
-
-    const p = usePlayerStore.getState();
-    const fresh = profile.total_score === 0 && profile.cases_solved === 0 && profile.coins === 0 && !profile.detective_name?.replace('DETECTIVE', '').trim();
-
-    if (fresh) {
-      // brand-new cloud account → seed it from whatever is on this device
-      void pushProfile(uid);
-    } else {
-      // cloud wins
-      usePlayerStore.getState().hydrate({
-        detectiveName: profile.detective_name || p.detectiveName,
-        totalScore: profile.total_score,
-        coins: profile.coins,
-        casesSolved: profile.cases_solved,
-        dailyStreak: profile.streak,
-        achievements: profile.achievements ?? [],
-        lastCheckIn: (profile.daily as any)?.lastCheckIn ?? null,
-        checkInDay: (profile.daily as any)?.checkInDay ?? 0,
-      });
-    }
-
-    // pull all case progress rows → hydrate progress + unlock maps
-    void hydrateProgressRows(uid);
+    if (!supabase || !uid || didInitial.current) return;
+    let cancelled = false;
+    (async () => {
+      if (syncFlags.seedFromLocal) {
+        // brand-new account (just signed up) → push this device's fresh state up.
+        syncFlags.seedFromLocal = false;
+        await pushProfile(uid);
+        const prog = useCaseStore.getState().progress;
+        for (const caseId of Object.keys(prog)) await pushProgress(uid, caseId);
+      } else {
+        // returning account → CLOUD WINS. Fetch (with retry for the trigger race)
+        // and hydrate local from it.
+        const prof = profile ?? (await fetchProfile(uid));
+        if (prof && !cancelled) {
+          usePlayerStore.getState().hydrate({
+            detectiveName: prof.detective_name || usePlayerStore.getState().detectiveName,
+            totalScore: prof.total_score,
+            coins: prof.coins,
+            casesSolved: prof.cases_solved,
+            dailyStreak: prof.streak,
+            achievements: prof.achievements ?? [],
+            lastCheckIn: (prof.daily as any)?.lastCheckIn ?? null,
+            checkInDay: (prof.daily as any)?.checkInDay ?? 0,
+          });
+        }
+        await hydrateProgressRows(uid);
+      }
+      // Only open the push subscriptions AFTER hydration completes, so an in-flight
+      // pull can't be clobbered by a debounced push of stale local state.
+      if (!cancelled) didInitial.current = true;
+    })();
+    return () => { cancelled = true; };
   }, [uid, profile]);
 
   // ── 2. push global stats on change (debounced) ────────────────────────────

@@ -2,7 +2,7 @@ import { FontAwesome5 } from '@expo/vector-icons';
 import { decode } from 'base64-arraybuffer';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../src/services/auth';
@@ -13,7 +13,24 @@ import { colors, fonts, spacing } from '../../src/theme';
 export default function ProfileScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { session, profile, configured, updateProfile, signOut } = useAuth();
+  const { session, profile, configured, updateProfile, signOut, deleteAccount } = useAuth();
+
+  const confirmDelete = () => {
+    Alert.alert(
+      'Delete account?',
+      'This permanently deletes your account and all cloud data — progress, coins, rank, avatar and profile. This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete', style: 'destructive', onPress: async () => {
+            const { error } = await deleteAccount();
+            if (error) { Alert.alert('Delete failed', error); return; }
+            router.replace('/(game)');
+          },
+        },
+      ],
+    );
+  };
   const uid = session?.user.id ?? null;
 
   const totalScore = usePlayerStore((s) => s.totalScore);
@@ -26,6 +43,15 @@ export default function ProfileScreen() {
   const [username, setUsername] = useState(profile?.username ?? '');
   const [uploading, setUploading] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [bust, setBust] = useState(0); // cache-buster for a freshly uploaded avatar
+
+  // The profile can arrive after mount (async fetch) — sync the fields when the
+  // account loads so they aren't stuck empty/stale.
+  useEffect(() => {
+    if (profile) { setLocalName(profile.detective_name); setUsername(profile.username ?? ''); }
+  }, [profile?.id]);
+
+  const avatarUri = profile?.avatar_url ? `${profile.avatar_url}${bust ? `?t=${bust}` : ''}` : null;
 
   const pickAvatar = async () => {
     if (!supabase || !uid) { Alert.alert('Sign in first', 'Avatars are saved to your account.'); return; }
@@ -46,7 +72,9 @@ export default function ProfileScreen() {
       });
       if (error) throw error;
       const { data } = supabase.storage.from('avatars').getPublicUrl(path);
-      await updateProfile({ avatar_url: `${data.publicUrl}?t=${Date.now()}` });
+      // store the CLEAN url; bust the local <Image> cache so the new photo shows now
+      await updateProfile({ avatar_url: data.publicUrl });
+      setBust(Date.now());
     } catch (e: any) {
       Alert.alert('Upload failed', e?.message ?? 'Could not upload avatar.');
     } finally {
@@ -54,9 +82,13 @@ export default function ProfileScreen() {
     }
   };
 
+  const [saveError, setSaveError] = useState<string | null>(null);
   const save = async () => {
-    setName(name.trim() || 'Detective');
-    await updateProfile({ detective_name: name.trim() || 'DETECTIVE', username: username.trim() || null });
+    const clean = name.trim() || 'Detective';
+    setSaveError(null);
+    const { error } = await updateProfile({ detective_name: clean, username: username.trim() || null });
+    if (error) { setSaveError(error); return; }
+    setName(clean); // keep local + cloud identical (no case divergence)
     setSaved(true);
     setTimeout(() => setSaved(false), 1500);
   };
@@ -72,8 +104,8 @@ export default function ProfileScreen() {
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 40 }]}>
         {/* Avatar */}
         <Pressable onPress={pickAvatar} style={styles.avatarWrap}>
-          {profile?.avatar_url ? (
-            <Image source={{ uri: profile.avatar_url }} style={styles.avatar} />
+          {avatarUri ? (
+            <Image source={{ uri: avatarUri }} style={styles.avatar} />
           ) : (
             <View style={[styles.avatar, styles.avatarPh]}><FontAwesome5 name="user-secret" size={44} color="#6b6453" /></View>
           )}
@@ -104,6 +136,7 @@ export default function ProfileScreen() {
           <Pressable onPress={save} style={styles.saveBtn}>
             <Text style={styles.saveText}>{saved ? 'SAVED ✓' : 'SAVE'}</Text>
           </Pressable>
+          {saveError && <Text style={styles.saveError}>{saveError}</Text>}
         </View>
 
         {!configured && (
@@ -120,10 +153,15 @@ export default function ProfileScreen() {
         )}
 
         {session && (
-          <Pressable onPress={async () => { await signOut(); router.replace('/(game)'); }} style={styles.signOut}>
-            <FontAwesome5 name="sign-out-alt" size={14} color={colors.stampRed} />
-            <Text style={styles.signOutText}>SIGN OUT</Text>
-          </Pressable>
+          <>
+            <Pressable onPress={async () => { await signOut(); router.replace('/(game)'); }} style={styles.signOut}>
+              <FontAwesome5 name="sign-out-alt" size={14} color={colors.stampRed} />
+              <Text style={styles.signOutText}>SIGN OUT</Text>
+            </Pressable>
+            <Pressable onPress={confirmDelete} hitSlop={6} style={styles.deleteRow}>
+              <Text style={styles.deleteText}>Delete my account &amp; data</Text>
+            </Pressable>
+          </>
         )}
       </ScrollView>
     </View>
@@ -158,9 +196,12 @@ const styles = StyleSheet.create({
   readonly: { color: colors.textMuted, fontFamily: fonts.mono, fontSize: 14, paddingVertical: spacing.sm },
   saveBtn: { backgroundColor: colors.accent, borderRadius: 6, paddingVertical: spacing.md, alignItems: 'center', marginTop: spacing.xs },
   saveText: { fontFamily: fonts.display, fontSize: 15, color: '#0A0A0F', letterSpacing: 2 },
+  saveError: { fontFamily: fonts.mono, fontSize: 12, color: colors.stampRed, textAlign: 'center' },
   note: { color: colors.textMuted, fontFamily: fonts.mono, fontSize: 12, textAlign: 'center', paddingHorizontal: spacing.lg },
   signInBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, backgroundColor: colors.accent, borderRadius: 6, paddingVertical: spacing.md, paddingHorizontal: spacing.xl, marginTop: spacing.xs },
   signInText: { fontFamily: fonts.display, fontSize: 14, color: '#0A0A0F', letterSpacing: 1 },
   signOut: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.lg, padding: spacing.md },
   signOutText: { fontFamily: fonts.display, fontSize: 15, color: colors.stampRed, letterSpacing: 1 },
+  deleteRow: { padding: spacing.sm },
+  deleteText: { fontFamily: fonts.mono, fontSize: 12, color: colors.textFaint, textDecorationLine: 'underline' },
 });

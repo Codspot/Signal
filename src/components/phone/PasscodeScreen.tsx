@@ -3,7 +3,9 @@ import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import { tap } from '../../services/feedback';
 import { useGameStore } from '../../stores/gameStore';
+import { useRewardStore } from '../../stores/rewardStore';
 import { fonts, spacing } from '../../theme';
 
 interface Props {
@@ -29,6 +31,7 @@ export function PasscodeScreen({ expected, hint, ownerName, wallpaper, memory, o
   const len = expected.length;
 
   const press = (k: string) => {
+    tap();
     if (k === 'del') { setEntry((e) => e.slice(0, -1)); setWrong(false); return; }
     if (!k || entry.length >= len) return;
     const next = entry + k;
@@ -38,6 +41,7 @@ export function PasscodeScreen({ expected, hint, ownerName, wallpaper, memory, o
     // full-length attempt
     if (next === expected) {
       if (hapticsEnabled) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      useRewardStore.getState().show({ kind: 'unlock', label: 'PHONE UNLOCKED' });
       setEntry(next);
       setTimeout(onUnlocked, 140);
     } else {
@@ -82,11 +86,11 @@ export function PasscodeScreen({ expected, hint, ownerName, wallpaper, memory, o
         {KEYS.map((k, i) => (
           <View key={i} style={styles.keyCell}>
             {k === '' ? <View /> : k === 'del' ? (
-              <Pressable style={styles.key} onPress={() => press('del')} disabled={!entry.length}>
+              <Pressable style={styles.key} onPress={() => press('del')} disabled={!entry.length} accessibilityRole="button" accessibilityLabel="Delete">
                 <FontAwesome5 name="backspace" size={20} color={entry.length ? '#fff' : 'rgba(255,255,255,0.3)'} />
               </Pressable>
             ) : (
-              <Pressable style={styles.keyCircle} onPress={() => press(k)}>
+              <Pressable style={styles.keyCircle} onPress={() => press(k)} accessibilityRole="button" accessibilityLabel={`Digit ${k}`}>
                 <Text style={styles.keyNum}>{k}</Text>
               </Pressable>
             )}

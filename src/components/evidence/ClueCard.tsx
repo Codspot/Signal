@@ -69,7 +69,8 @@ export function ClueCard({ info, x, y, rotate, importance, onOpen, onStringStart
     <Animated.View style={[styles.wrap, style]}>
       {/* push pin = connection handle (bigger invisible hit area) */}
       <GestureDetector gesture={pinPan}>
-        <View style={styles.pinHit}>
+        <View style={styles.pinHit} accessibilityLabel={`Connect ${info.label}`} accessibilityHint="Drag to another card to link them">
+
           <View style={[styles.pin, sourceActive && { backgroundColor: colors.accent, borderColor: colors.accent }]}>
             <View style={styles.pinHi} />
           </View>

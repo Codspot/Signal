@@ -1,13 +1,17 @@
 import { FontAwesome5 } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getAsset } from '../../src/assets/registry';
 import { HintButton } from '../../src/components/ui/HintButton';
+import { HowToPlayModal } from '../../src/components/ui/HowToPlayModal';
 import { Stamp } from '../../src/components/ui/Stamp';
-import { getCaseById } from '../../src/data/cases';
+import { caseNumberOf, getCaseById } from '../../src/data/cases';
+import { tap } from '../../src/services/feedback';
 import { useCaseStore } from '../../src/stores/caseStore';
 import { useEvidenceStore } from '../../src/stores/evidenceStore';
+import { useGameStore } from '../../src/stores/gameStore';
 import { usePlayerStore } from '../../src/stores/playerStore';
 import { colors, fonts, radius, spacing } from '../../src/theme';
 
@@ -17,8 +21,18 @@ export default function DeviceHubScreen() {
 
   const activeCaseId = useCaseStore((s) => s.activeCaseId);
   const detectiveCase = activeCaseId ? getCaseById(activeCaseId) : undefined;
-  const clueCount = useEvidenceStore((s) => s.collectedClueIds.length);
+  const collectedClueIds = useEvidenceStore((s) => s.collectedClueIds);
+  const clueCount = collectedClueIds.length;
   const coins = usePlayerStore((s) => s.coins);
+
+  const required = detectiveCase?.solution.requiredClues ?? [];
+  const totalRequired = required.length || 1;
+  const foundRequired = required.filter((id) => collectedClueIds.includes(id)).length;
+  const pct = Math.min(1, foundRequired / totalRequired);
+  const caseReady = totalRequired > 0 && foundRequired >= totalRequired;
+  const hasOnboarded = useGameStore((s) => s.hasOnboarded);
+  const completeOnboarding = useGameStore((s) => s.completeOnboarding);
+  const [showCoach, setShowCoach] = useState(!hasOnboarded);
 
   if (!detectiveCase) {
     return (
@@ -40,8 +54,8 @@ export default function DeviceHubScreen() {
           <FontAwesome5 name="arrow-left" size={16} color={colors.accent} />
         </Pressable>
         <View style={{ flex: 1 }}>
-          <Text style={styles.caseNo}>CASE FILE #409</Text>
-          <Text style={styles.caseTitle}>{detectiveCase.title}</Text>
+          <Text style={styles.caseNo}>CASE FILE #{caseNumberOf(detectiveCase)}</Text>
+          <Text style={styles.caseTitle} numberOfLines={1}>{detectiveCase.title}</Text>
         </View>
         <Pressable onPress={() => router.push('/(game)/coins')} style={styles.coinChip}>
           <Text style={styles.coinChipText}>{coins}</Text>
@@ -50,6 +64,20 @@ export default function DeviceHubScreen() {
       </View>
 
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 96 }]} showsVerticalScrollIndicator={false}>
+        {/* Case progress — the completion drive that keeps players digging */}
+        <View style={[styles.progressCard, caseReady && styles.progressReady]}>
+          <View style={styles.progressTop}>
+            <Text style={styles.progressLabel}>{caseReady ? 'CASE READY' : 'BUILDING THE CASE'}</Text>
+            <Text style={styles.progressCount}>{foundRequired}/{totalRequired} KEY LEADS</Text>
+          </View>
+          <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${pct * 100}%` }, caseReady && styles.progressFillReady]} /></View>
+          <Text style={styles.progressHint}>{
+            caseReady ? "You have what you need. Name the killer." :
+            foundRequired === 0 ? 'Dig through the devices — hold anything suspicious to log it.' :
+            "You're onto something. Keep pulling the thread."
+          }</Text>
+        </View>
+
         <View style={styles.sectionRow}>
           <Text style={styles.section}>SEIZED ASSETS</Text>
           <View style={styles.rule} />
@@ -81,6 +109,13 @@ export default function DeviceHubScreen() {
               <Text style={styles.tileSub}>23:42 PM</Text>
             </PaperTile>
           )}
+          {devices.locker && (
+            <PaperTile onPress={() => router.push('/(game)/device/locker')} stamp={<Stamp label={devices.locker.locked ? 'LOCKED' : 'SEALED'} variant="yellow" size="sm" rotate={7} />}>
+              <View style={styles.tileIconBox}><FontAwesome5 name="lock" size={24} color="#1a1a1a" /></View>
+              <Text style={styles.tileTitle}>THE{'\n'}LOCKER</Text>
+              <Text style={styles.tileSub}>{devices.locker.locked ? 'COMBINATION' : `${devices.locker.items.length} ITEMS`}</Text>
+            </PaperTile>
+          )}
           {/* Interrogate (dark tile) */}
           <Pressable onPress={() => router.push('/(game)/interrogation')} style={({ pressed }) => [styles.darkTile, pressed && styles.pressed]}>
             <View style={styles.darkIcon}><FontAwesome5 name="user-secret" size={24} color={colors.textMuted} /></View>
@@ -99,17 +134,6 @@ export default function DeviceHubScreen() {
           <FontAwesome5 name="chevron-right" size={16} color={colors.ink} />
         </Pressable>
 
-        {/* Timeline bar */}
-        {detectiveCase.timeline && detectiveCase.timeline.length > 0 && (
-          <Pressable onPress={() => router.push('/(game)/timeline')} style={({ pressed }) => [styles.timelineBar, pressed && styles.pressed]}>
-            <View style={styles.timelineIcon}><FontAwesome5 name="stream" size={18} color={colors.accent} /></View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.timelineTitle}>CASE TIMELINE</Text>
-              <Text style={styles.timelineSub}>RECONSTRUCT THE NIGHT · SPOT CONTRADICTIONS</Text>
-            </View>
-            <FontAwesome5 name="chevron-right" size={16} color={colors.textMuted} />
-          </Pressable>
-        )}
       </ScrollView>
 
       {/* Accuse */}
@@ -119,13 +143,15 @@ export default function DeviceHubScreen() {
           <Text style={styles.accuseText}>MAKE ACCUSATION</Text>
         </Pressable>
       </View>
+
+      <HowToPlayModal visible={showCoach} onClose={() => { setShowCoach(false); completeOnboarding(); }} />
     </View>
   );
 }
 
 function PaperTile({ children, stamp, onPress }: { children: React.ReactNode; stamp?: React.ReactNode; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.paperTile, pressed && styles.pressed]}>
+    <Pressable onPress={() => { tap(); onPress(); }} style={({ pressed }) => [styles.paperTile, pressed && styles.pressed]}>
       <View style={styles.clip} />
       {stamp && <View style={styles.tileStamp}>{stamp}</View>}
       {children}
@@ -175,6 +201,15 @@ const styles = StyleSheet.create({
   timelineTitle: { fontFamily: fonts.display, fontSize: 18, color: colors.text, letterSpacing: 1 },
   timelineSub: { fontFamily: fonts.mono, fontSize: 10, color: colors.textMuted, letterSpacing: 1 },
   footer: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: spacing.lg, paddingTop: spacing.md, backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.border },
+  progressCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: spacing.lg, gap: spacing.sm },
+  progressReady: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
+  progressTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  progressLabel: { fontFamily: fonts.display, fontSize: 15, color: colors.text, letterSpacing: 1.5 },
+  progressCount: { fontFamily: fonts.monoBold, fontSize: 12, color: colors.accent, letterSpacing: 1 },
+  progressTrack: { height: 8, borderRadius: 4, backgroundColor: colors.surfaceAlt, overflow: 'hidden' },
+  progressFill: { height: '100%', borderRadius: 4, backgroundColor: colors.textMuted },
+  progressFillReady: { backgroundColor: colors.accent },
+  progressHint: { fontFamily: fonts.mono, fontSize: 12, color: colors.textMuted, lineHeight: 17 },
   accuse: { backgroundColor: colors.stampRed, borderRadius: 4, paddingVertical: spacing.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
   accuseText: { fontFamily: fonts.display, fontSize: 18, color: '#fff', letterSpacing: 2 },
 });

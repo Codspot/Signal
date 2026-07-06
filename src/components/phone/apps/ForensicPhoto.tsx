@@ -2,6 +2,7 @@ import { FontAwesome5 } from '@expo/vector-icons';
 import { useEffect } from 'react';
 import { Image, Pressable, StyleSheet, Text, View, type ImageSourcePropType, type LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { tryUnlock } from '../../../data/achievements';
 import type { Photo } from '../../../data/caseSchema';
@@ -24,6 +25,7 @@ const MAX_SCALE = 5;
  * inspects details themselves; nothing is auto-detected.
  */
 export function ForensicPhoto({ source, photo, onBack }: Props) {
+  const insets = useSafeAreaInsets();
   const { promptCollect } = useClueCollector();
   const found = useEvidenceStore((s) => (photo.clueId ? s.collectedClueIds.includes(photo.clueId) : false));
 
@@ -75,7 +77,7 @@ export function ForensicPhoto({ source, photo, onBack }: Props) {
 
   return (
     <View style={styles.screen}>
-      <Pressable style={styles.close} onPress={onBack} hitSlop={12}>
+      <Pressable style={[styles.close, { top: insets.top + 8 }]} onPress={onBack} hitSlop={12} accessibilityLabel="Close photo">
         <FontAwesome5 name="chevron-left" size={18} color="#fff" />
         <Text style={styles.closeText}>Photos</Text>
       </Pressable>
@@ -109,7 +111,7 @@ export function ForensicPhoto({ source, photo, onBack }: Props) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#000' },
-  close: { position: 'absolute', top: 44, left: spacing.md, zIndex: 5, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  close: { position: 'absolute', left: spacing.md, zIndex: 5, flexDirection: 'row', alignItems: 'center', gap: 4 },
   closeText: { color: '#fff', fontSize: 16 },
   stage: { flex: 1, overflow: 'hidden' },
   fill: { flex: 1, alignItems: 'center', justifyContent: 'center' },

@@ -11,7 +11,8 @@ import { computeResult, type Outcome, type Verdict } from '../../src/data/scorin
 import { useCaseStore } from '../../src/stores/caseStore';
 import { useEvidenceStore } from '../../src/stores/evidenceStore';
 import { useGameStore } from '../../src/stores/gameStore';
-import { COIN_REWARDS, usePlayerStore } from '../../src/stores/playerStore';
+import { COIN_REWARDS, rankForScore, usePlayerStore } from '../../src/stores/playerStore';
+import { useRewardStore } from '../../src/stores/rewardStore';
 import { colors, fonts, spacing } from '../../src/theme';
 
 const PAPER = '#ECE4CE';
@@ -66,10 +67,24 @@ export default function ResultScreen() {
   useEffect(() => {
     if (!result || !detectiveCase || recorded.current) return;
     recorded.current = true;
+    const rankBefore = rankForScore(usePlayerStore.getState().totalScore);
     completeCase(detectiveCase.id, result.correctSuspect, result.score);
     addScore(result.score);
-    if (result.correctSuspect) earnCoins(COIN_REWARDS.caseSolved);
+
+    // scaled coin payout: base for the right culprit, big bonus for a perfect verdict
+    let earned = 0;
+    if (result.correctSuspect) {
+      earned = COIN_REWARDS.caseSolved + (result.outcome === 'full' ? COIN_REWARDS.fullSolveBonus : 0);
+      earnCoins(earned);
+    }
     recordSolve(result.correctSuspect);
+
+    // celebration: coin reward burst, then a rank-up flash if it changed
+    if (earned) {
+      setTimeout(() => useRewardStore.getState().show({ kind: 'coins', amount: earned }), 700);
+      const rankAfter = rankForScore(usePlayerStore.getState().totalScore);
+      if (rankAfter !== rankBefore) setTimeout(() => useRewardStore.getState().show({ kind: 'achievement', label: `RANK: ${rankAfter.toUpperCase()}` }), 1900);
+    }
 
     // verdict slam — a beat of feedback as the stamp lands
     if (hapticsEnabled) {

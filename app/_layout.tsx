@@ -4,17 +4,23 @@ import { Oswald_500Medium, Oswald_700Bold, useFonts } from '@expo-google-fonts/o
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthScreen } from '../src/components/auth/AuthScreen';
+import { ErrorBoundary } from '../src/components/ErrorBoundary';
 import { GrainOverlay } from '../src/components/ui/GrainOverlay';
+import { MusicController } from '../src/components/ui/MusicController';
+import { RewardOverlay } from '../src/components/ui/RewardOverlay';
+import { SimulatedAdOverlay } from '../src/components/ui/SimulatedAdOverlay';
 import { CloudSync } from '../src/services/CloudSync';
 import { AuthProvider, useAuth } from '../src/services/auth';
+import { initTelemetry } from '../src/services/telemetry';
 import { colors } from '../src/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+initTelemetry();
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
@@ -34,9 +40,11 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>
       <SafeAreaProvider>
         <StatusBar style="light" />
-        <AuthProvider>
-          <Gate />
-        </AuthProvider>
+        <ErrorBoundary>
+          <AuthProvider>
+            <Gate />
+          </AuthProvider>
+        </ErrorBoundary>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
@@ -52,11 +60,22 @@ function Gate() {
   const [skipped, setSkipped] = useState(false);
   const showAuth = configured && !loading && !session && !skipped;
 
+  // After a sign-out, clear the offline "skip" so the sign-in screen returns
+  // (instead of stranding the user in a signed-out, no-prompt state).
+  const wasSignedIn = useRef(false);
+  useEffect(() => {
+    if (session) wasSignedIn.current = true;
+    else if (wasSignedIn.current) { wasSignedIn.current = false; setSkipped(false); }
+  }, [session]);
+
   return (
     <>
       <CloudSync />
+      <MusicController />
       <GameStack />
       <GrainOverlay />
+      <RewardOverlay />
+      <SimulatedAdOverlay />
       {loading && (
         <View style={[StyleSheet.absoluteFill, styles.splash]}>
           <ActivityIndicator color={colors.accent} size="large" />
@@ -64,7 +83,7 @@ function Gate() {
       )}
       {showAuth && (
         <View style={StyleSheet.absoluteFill}>
-          <AuthScreen onSkip={() => setSkipped(true)} />
+          <AuthScreen />
         </View>
       )}
     </>
@@ -84,16 +103,13 @@ function GameStack() {
           }}
         >
           <Stack.Screen name="(game)/index" options={{ headerShown: false, animation: 'none' }} />
-          <Stack.Screen
-            name="(game)/case/[id]"
-            options={{ title: '', headerTransparent: true }}
-          />
+          <Stack.Screen name="(game)/case/[id]" options={{ headerShown: false }} />
           <Stack.Screen name="(game)/devices" options={{ headerShown: false, animation: 'fade' }} />
           <Stack.Screen name="(game)/device/phone" options={{ headerShown: false }} />
           <Stack.Screen name="(game)/device/bank" options={{ headerShown: false }} />
           <Stack.Screen name="(game)/device/cctv" options={{ headerShown: false }} />
+          <Stack.Screen name="(game)/device/locker" options={{ headerShown: false }} />
           <Stack.Screen name="(game)/evidence" options={{ headerShown: false }} />
-          <Stack.Screen name="(game)/timeline" options={{ headerShown: false }} />
           <Stack.Screen name="(game)/coins" options={{ headerShown: false }} />
           <Stack.Screen name="(game)/achievements" options={{ headerShown: false, animation: 'none' }} />
           <Stack.Screen name="(game)/profile" options={{ headerShown: false }} />

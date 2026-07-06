@@ -1,7 +1,9 @@
 import { FontAwesome5 } from '@expo/vector-icons';
 import { useRouter, type Href } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect } from 'react';
+import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { tap } from '../../services/feedback';
 import { colors, fonts, spacing } from '../../theme';
 
 export type NavTab = 'CASES' | 'RANKS' | 'SETTINGS';
@@ -20,6 +22,18 @@ const NAV: { icon: React.ComponentProps<typeof FontAwesome5>['name']; label: Nav
 export function BottomNav({ active }: { active: NavTab }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+
+  // Tabs switch via `replace`, so hardware-back on Ranks/Settings would exit the
+  // app. Instead, send it back to the Cases tab first (Cases → back exits, as
+  // users expect from the home tab).
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (active !== 'CASES') { router.replace('/(game)'); return true; }
+      return false;
+    });
+    return () => sub.remove();
+  }, [active, router]);
+
   return (
     <View style={[styles.tabbar, { paddingBottom: insets.bottom || spacing.sm }]}>
       {NAV.map((t) => {
@@ -29,7 +43,7 @@ export function BottomNav({ active }: { active: NavTab }) {
             key={t.label}
             hitSlop={4}
             style={styles.tab}
-            onPress={() => { if (!isActive) router.replace(t.href); }}
+            onPress={() => { if (!isActive) { tap(); router.replace(t.href); } }}
           >
             <FontAwesome5 name={t.icon} size={18} color={isActive ? colors.accent : colors.textFaint} />
             <Text style={[styles.tabLabel, isActive && styles.tabLabelActive]}>{t.label}</Text>

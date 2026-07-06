@@ -1,7 +1,9 @@
 import { FontAwesome5 } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getAsset } from '../../src/assets/registry';
 import { getCaseById } from '../../src/data/cases';
@@ -47,16 +49,15 @@ export default function AccusationScreen() {
   const toggleProof = (id: string) =>
     setProof((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
+  const [filing, setFiling] = useState(false);
   const ready = !!picked && !!method && !!motive && proof.length > 0;
   const submit = () => {
-    if (!ready) return;
-    const params = new URLSearchParams({
-      suspect: picked!,
-      method: method!,
-      motive: motive!,
-      proof: proof.join(','),
-    });
-    router.replace(`/(game)/result?${params.toString()}`);
+    if (!ready || filing) return;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    setFiling(true);
+    const params = new URLSearchParams({ suspect: picked!, method: method!, motive: motive!, proof: proof.join(',') });
+    // a beat of drama before the verdict lands
+    setTimeout(() => router.replace(`/(game)/result?${params.toString()}`), 1200);
   };
 
   return (
@@ -131,6 +132,14 @@ export default function AccusationScreen() {
           <Text style={[styles.ctaText, !ready && styles.ctaTextOff]}>{ready ? 'CLOSE THE CASE' : 'COMPLETE THE VERDICT'}</Text>
         </Pressable>
       </View>
+
+      {filing && (
+        <Animated.View entering={FadeIn.duration(180)} style={styles.filing}>
+          <View style={styles.filingStamp}><Text style={styles.filingStampText}>VERDICT</Text></View>
+          <Text style={styles.filingTitle}>FILING WITH THE DA…</Text>
+          <ActivityIndicator color={colors.accent} style={{ marginTop: spacing.md }} />
+        </Animated.View>
+      )}
     </View>
   );
 }
@@ -198,5 +207,9 @@ const styles = StyleSheet.create({
   cta: { backgroundColor: colors.stampRed, borderRadius: 4, paddingVertical: spacing.lg, alignItems: 'center' },
   ctaOff: { backgroundColor: colors.surfaceHigh },
   ctaText: { fontFamily: fonts.display, fontSize: 18, color: '#fff', letterSpacing: 2 },
+  filing: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(10,10,15,0.94)', alignItems: 'center', justifyContent: 'center' },
+  filingStamp: { borderWidth: 4, borderColor: colors.stampRed, borderRadius: 6, paddingHorizontal: spacing.xl, paddingVertical: spacing.sm, transform: [{ rotate: '-8deg' }], marginBottom: spacing.xl },
+  filingStampText: { fontFamily: fonts.display, fontSize: 40, color: colors.stampRed, letterSpacing: 3 },
+  filingTitle: { fontFamily: fonts.mono, fontSize: 14, color: colors.textMuted, letterSpacing: 3 },
   ctaTextOff: { color: colors.textFaint },
 });

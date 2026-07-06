@@ -1,5 +1,6 @@
 import { Canvas, Group, RadialGradient, Rect, Turbulence, vec } from '@shopify/react-native-skia';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useGameStore } from '../../stores/gameStore';
 
 /**
  * Global noir atmosphere layer: a subtle film-grain texture plus a vignette that
@@ -9,7 +10,9 @@ import { StyleSheet, View, useWindowDimensions } from 'react-native';
  */
 export function GrainOverlay() {
   const { width, height } = useWindowDimensions();
+  const reduceMotion = useGameStore((s) => s.reduceMotion);
   const r = Math.max(width, height) * 0.78;
+  if (reduceMotion) return null; // skip the full-screen Skia layer on low-end / a11y
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <Canvas style={StyleSheet.absoluteFill}>

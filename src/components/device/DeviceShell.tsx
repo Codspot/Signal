@@ -1,6 +1,8 @@
 import { FontAwesome5 } from '@expo/vector-icons';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { caseNumberOf, getCaseById } from '../../data/cases';
+import { useCaseStore } from '../../stores/caseStore';
 import { useEvidenceStore } from '../../stores/evidenceStore';
 import { colors, fonts, radius, spacing } from '../../theme';
 import { ClueCollectorProvider } from '../phone/ClueCollector';
@@ -14,9 +16,12 @@ interface Props {
 
 /** Themed chrome for a non-phone device viewer (bank, CCTV) — noir header with a
  *  back arrow, Oswald title, and clue counter, plus the clue collector wired in. */
-export function DeviceShell({ title, caseNo = '#409', onBack, children }: Props) {
+export function DeviceShell({ title, caseNo, onBack, children }: Props) {
   const insets = useSafeAreaInsets();
   const clueCount = useEvidenceStore((s) => s.collectedClueIds.length);
+  const activeCaseId = useCaseStore((s) => s.activeCaseId);
+  const c = activeCaseId ? getCaseById(activeCaseId) : undefined;
+  const number = caseNo ?? (c ? `#${caseNumberOf(c)}` : '');
 
   return (
     <View style={styles.screen}>
@@ -26,7 +31,7 @@ export function DeviceShell({ title, caseNo = '#409', onBack, children }: Props)
             <FontAwesome5 name="arrow-left" size={16} color={colors.text} />
           </Pressable>
           <View style={{ alignItems: 'center' }}>
-            <Text style={styles.caseNo}>CASE FILE {caseNo}</Text>
+            <Text style={styles.caseNo}>CASE FILE {number}</Text>
             <Text style={styles.title}>{title.toUpperCase()}</Text>
           </View>
           <View style={styles.clueChip}>

@@ -4,7 +4,8 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getAsset } from '../../../src/assets/registry';
 import { Stamp } from '../../../src/components/ui/Stamp';
-import { getCaseById } from '../../../src/data/cases';
+import { caseNumberOf, getCaseById } from '../../../src/data/cases';
+import { COIN_REWARDS } from '../../../src/stores/playerStore';
 import { deviceKeysOf } from '../../../src/data/deviceMeta';
 import { useCaseStore } from '../../../src/stores/caseStore';
 import { colors, fonts, radius, spacing } from '../../../src/theme';
@@ -13,6 +14,7 @@ const EVIDENCE_LABEL: Record<string, { icon: React.ComponentProps<typeof FontAwe
   phone: { icon: 'mobile-alt', label: 'PHONE RECORDS' },
   bank: { icon: 'university', label: 'BANK STMTS' },
   cctv: { icon: 'video', label: 'CCTV FOOTAGE' },
+  locker: { icon: 'lock', label: 'THE LOCKER' },
 };
 
 export default function CaseBriefingScreen() {
@@ -56,7 +58,7 @@ export default function CaseBriefingScreen() {
         {/* Title */}
         <View style={styles.titleRow}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.caseNo}>CASE FILE #409</Text>
+            <Text style={styles.caseNo}>CASE FILE #{caseNumberOf(detectiveCase)}</Text>
             <Text style={styles.title}>{detectiveCase.title}</Text>
           </View>
           <Stamp label="UNSOLVED" variant="red" rotate={10} />
@@ -69,6 +71,8 @@ export default function CaseBriefingScreen() {
           </View>
           <Text style={styles.dot}>•</Text>
           <Text style={styles.est}>Est. {detectiveCase.estimatedTime} mins</Text>
+          <Text style={styles.dot}>•</Text>
+          <Text style={styles.reward}>up to {COIN_REWARDS.caseSolved + COIN_REWARDS.fullSolveBonus} 🪙</Text>
         </View>
 
         {/* Victim file */}
@@ -90,9 +94,16 @@ export default function CaseBriefingScreen() {
           </View>
         </View>
 
-        {/* Persons of interest */}
-        <Text style={styles.section}>PERSONS OF INTEREST</Text>
-        <View style={styles.suspectRow}>
+        {/* Persons of interest — scrolls horizontally for any number of suspects */}
+        <View style={styles.sectionRow}>
+          <Text style={styles.sectionLabel}>PERSONS OF INTEREST</Text>
+          <Text style={styles.count}>{suspects.length}</Text>
+        </View>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.suspectRow}
+        >
           {suspects.map((s, i) => {
             const photo = getAsset(s.photo);
             return (
@@ -101,12 +112,12 @@ export default function CaseBriefingScreen() {
                 <View style={styles.suspectPhotoFrame}>
                   {photo ? <Image source={photo} style={styles.suspectPhoto} resizeMode="cover" /> : <FontAwesome5 name="user-secret" size={28} color={colors.textMuted} />}
                 </View>
-                <Text style={styles.suspectName}>{s.name}</Text>
-                <Text style={styles.suspectRelation}>{s.relation.toUpperCase()}</Text>
+                <Text style={styles.suspectName} numberOfLines={1}>{s.name}</Text>
+                <Text style={styles.suspectRelation} numberOfLines={1}>{s.relation.toUpperCase()}</Text>
               </View>
             );
           })}
-        </View>
+        </ScrollView>
 
         {/* Available evidence */}
         <Text style={styles.section}>AVAILABLE EVIDENCE</Text>
@@ -164,6 +175,7 @@ const styles = StyleSheet.create({
   stars: { flexDirection: 'row', gap: 4 },
   dot: { color: colors.textFaint },
   est: { fontFamily: fonts.mono, fontSize: 13, color: colors.textMuted },
+  reward: { fontFamily: fonts.monoBold, fontSize: 13, color: '#FFD56B' },
 
   fileWrap: { marginTop: spacing.xs },
   clip: { position: 'absolute', top: -8, right: 24, width: 11, height: 30, borderRadius: 6, borderWidth: 2.5, borderColor: '#9a9a9a', zIndex: 2, transform: [{ rotate: '12deg' }] },
@@ -178,8 +190,11 @@ const styles = StyleSheet.create({
   fieldValue: { fontFamily: fonts.monoBold, fontSize: 15, color: '#111' },
 
   section: { fontFamily: fonts.monoBold, fontSize: 12, color: colors.textMuted, letterSpacing: 2, borderBottomWidth: 1, borderBottomColor: colors.border, paddingBottom: spacing.sm },
-  suspectRow: { flexDirection: 'row', gap: spacing.md, marginTop: -spacing.xs },
-  suspectCard: { flex: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 4, padding: spacing.md, alignItems: 'center', gap: 6 },
+  sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: colors.border, paddingBottom: spacing.sm },
+  sectionLabel: { fontFamily: fonts.monoBold, fontSize: 12, color: colors.textMuted, letterSpacing: 2 },
+  count: { fontFamily: fonts.monoBold, fontSize: 13, color: colors.accent },
+  suspectRow: { flexDirection: 'row', gap: spacing.md, marginTop: -spacing.xs, paddingRight: spacing.lg },
+  suspectCard: { width: 128, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 4, padding: spacing.md, alignItems: 'center', gap: 6 },
   suspectNum: { position: 'absolute', top: 8, right: 8, width: 20, height: 20, borderRadius: 10, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', zIndex: 2 },
   suspectNumText: { fontFamily: fonts.monoBold, fontSize: 11, color: '#0A0A0F' },
   suspectPhotoFrame: { width: '100%', aspectRatio: 1, backgroundColor: '#fff', padding: 4, alignItems: 'center', justifyContent: 'center' },

@@ -13,9 +13,11 @@ export default function SettingsScreen() {
   const soundEnabled = useGameStore((s) => s.soundEnabled);
   const musicEnabled = useGameStore((s) => s.musicEnabled);
   const hapticsEnabled = useGameStore((s) => s.hapticsEnabled);
+  const reduceMotion = useGameStore((s) => s.reduceMotion);
   const toggleSound = useGameStore((s) => s.toggleSound);
   const toggleMusic = useGameStore((s) => s.toggleMusic);
   const toggleHaptics = useGameStore((s) => s.toggleHaptics);
+  const toggleReduceMotion = useGameStore((s) => s.toggleReduceMotion);
 
   const resetProgress = () => {
     Alert.alert('Reset progress?', 'This clears all cases, evidence, coins and rank on this device. This cannot be undone.', [
@@ -38,6 +40,8 @@ export default function SettingsScreen() {
           <Row icon="music" label="Music" value={musicEnabled} onToggle={toggleMusic} />
           <Divider />
           <Row icon="mobile-alt" label="Haptics" value={hapticsEnabled} onToggle={toggleHaptics} />
+          <Divider />
+          <Row icon="eye" label="Reduce motion" value={reduceMotion} onToggle={toggleReduceMotion} />
         </View>
 
         <Text style={styles.section}>DATA</Text>

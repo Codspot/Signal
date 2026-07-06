@@ -128,7 +128,14 @@ DetectiveCase {
     cctv?: {
       footage: [{ file, location, timestamp, isClue?, clueId?, clueText? }]  // file = image OR video URL
     }
+    locker?: {                 // the victim's PERSONAL locker/safe (precious documents)
+      locked?: true; pin?: string; pinHint?: string;   // combination found in-world
+      items: [{ name, tag?, image?, description, isClue?, clueId?, clueText? }]
+      // e.g. a will, an insurance policy, a sealed letter, cash, a deed, a second phone
+    }
   }
+  // Every device is OPTIONAL — pick which props a case uses. More prop types
+  // (hidden phone vault, laptop, diary, trash, car…) can be added the same way.
 
   interrogation: {            // keyed by suspect.id
     [suspectId]: {

@@ -5,6 +5,7 @@ export const DEVICE_META: Record<DeviceKey, { icon: string; label: string }> = {
   phone: { icon: '📱', label: 'Phone' },
   bank: { icon: '🏦', label: 'Bank' },
   cctv: { icon: '📹', label: 'CCTV' },
+  locker: { icon: '🔐', label: 'Locker' },
 };
 
 /** Ordered device keys present in a case's devices object. */

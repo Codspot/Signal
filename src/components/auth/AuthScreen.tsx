@@ -10,7 +10,7 @@ import { colors, fonts, spacing } from '../../theme';
  * no SMTP (email confirmation is off, so accounts are usable instantly).
  * "Continue offline" lets the app run on the local cache without an account.
  */
-export function AuthScreen({ onSkip }: { onSkip: () => void }) {
+export function AuthScreen({ onSkip }: { onSkip?: () => void }) {
   const insets = useSafeAreaInsets();
   const { signIn, signUp } = useAuth();
   const [mode, setMode] = useState<'in' | 'up'>('in');
@@ -77,9 +77,11 @@ export function AuthScreen({ onSkip }: { onSkip: () => void }) {
           {error && <Text style={styles.error}>{error}</Text>}
         </View>
 
-        <Pressable onPress={onSkip} hitSlop={8} style={styles.skip}>
-          <Text style={styles.skipText}>Continue offline →</Text>
-        </Pressable>
+        {onSkip && (
+          <Pressable onPress={onSkip} hitSlop={8} style={styles.skip}>
+            <Text style={styles.skipText}>Back</Text>
+          </Pressable>
+        )}
       </View>
     </KeyboardAvoidingView>
   );

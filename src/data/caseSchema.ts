@@ -161,10 +161,37 @@ export interface CctvDevice {
   footage: CctvFootage[];
 }
 
+/** Something the victim kept in their private locker — a will, a letter, cash,
+ *  a deed, a hidden second phone… usually the case's most damning material. */
+export interface LockerItem extends Clueable {
+  name: string;
+  /** registry asset key for the document/item photo (optional) */
+  image?: string;
+  /** what it is / what it reveals when read */
+  description: string;
+  /** small label, e.g. "DOCUMENT" / "SEALED LETTER" */
+  tag?: string;
+}
+
+/** The victim's personal locker/safe — locked with a combination found in-world. */
+export interface LockerDevice {
+  locked?: boolean;
+  /** the combination; found as a clue elsewhere (a note, an engraving…) */
+  pin?: string;
+  pinHint?: string;
+  items: LockerItem[];
+}
+
+/**
+ * Investigable surfaces for a case. Every entry is optional, so an author
+ * chooses which props a case includes — phone, bank, CCTV, evidence locker…
+ * Add a new prop by adding an optional device here + a viewer + a hub tile.
+ */
 export interface Devices {
   phone?: PhoneDevice;
   bank?: BankDevice;
   cctv?: CctvDevice;
+  locker?: LockerDevice;
 }
 
 /** Device keys, used to render the device hub icons. */
@@ -270,6 +297,9 @@ export interface DetectiveCase {
   id: string;
   title: string;
   subtitle: string;
+  /** the case-file number shown on the briefing / devices (e.g. 409). If unset,
+   *  a stable number is derived from the id. */
+  caseNumber?: number;
   /** registry key for the case cover thumbnail */
   cover?: string;
   /** 1–5 difficulty stars */

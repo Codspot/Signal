@@ -5,6 +5,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useEvidenceStore } from '../../stores/evidenceStore';
 import { useGameStore } from '../../stores/gameStore';
 import { COIN_REWARDS, usePlayerStore } from '../../stores/playerStore';
+import { useRewardStore } from '../../stores/rewardStore';
 import { colors, fonts, radius, spacing } from '../../theme';
 import { ClueToast } from './ClueToast';
 
@@ -33,6 +34,7 @@ export function ClueCollectorProvider({ children }: { children: React.ReactNode 
     const isNew = collectClue(clueId);
     if (!isNew) return;
     earnCoins(COIN_REWARDS.clueFound);
+    useRewardStore.getState().show({ kind: 'coins', amount: COIN_REWARDS.clueFound });
     if (hapticsEnabled) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     setToast({ visible: true, text: clueText, coins: COIN_REWARDS.clueFound });
     if (hideTimer.current) clearTimeout(hideTimer.current);

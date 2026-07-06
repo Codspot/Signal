@@ -16,7 +16,7 @@ export interface CaseProgress {
  * Tracks which case is active and per-case progress. Resets the evidence
  * board whenever a fresh investigation begins.
  */
-export type DeviceKey = 'phone' | 'bank';
+export type DeviceKey = 'phone' | 'bank' | 'locker';
 
 export interface CaseState {
   activeCaseId: string | null;
@@ -64,15 +64,30 @@ export const useCaseStore = create<CaseState>()(persist((set, get) => ({
   },
 
   beginInvestigation: (caseId) => {
-    // A new investigation starts with a clean evidence board.
+    // Clear the board for the incoming case (CloudSync re-hydrates a resumed
+    // case's clues right after). NEVER downgrade an already-solved case back to
+    // in_progress — that would wipe its score and get pushed to the cloud.
     useEvidenceStore.getState().resetForCase();
-    set((s) => ({
-      activeCaseId: caseId,
-      progress: {
-        ...s.progress,
-        [caseId]: { status: 'in_progress', startedAt: Date.now() },
-      },
-    }));
+    set((s) => {
+      const existing = s.progress[caseId];
+      let next;
+      if (existing?.status === 'solved') {
+        next = existing;
+      } else {
+        // When restarting an investigation, preserve startedAt and other
+        // relevant fields but explicitly clear completion-only fields
+        // (completedAt, score) so stale values from a previous attempt
+        // aren't carried into the new in-progress state.
+        next = {
+          ...existing,
+          status: 'in_progress' as CaseStatus,
+          startedAt: existing?.startedAt ?? Date.now(),
+          completedAt: undefined,
+          score: undefined,
+        };
+      }
+      return { activeCaseId: caseId, progress: { ...s.progress, [caseId]: next } };
+    });
   },
 
   completeCase: (caseId, solved, score) =>
@@ -90,6 +105,8 @@ export const useCaseStore = create<CaseState>()(persist((set, get) => ({
 }), {
   name: 'signal-cases',
   storage: zustandStorage,
+  version: 1,
+  migrate: (state) => state as CaseState,
   // Only persist per-case progress + unlocks; the active case is session state.
   partialize: (s) => ({ progress: s.progress, unlocked: s.unlocked }),
 }));

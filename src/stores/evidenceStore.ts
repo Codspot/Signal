@@ -18,6 +18,7 @@ export interface EvidenceState {
   hasClue: (clueId: string) => boolean;
   collectClue: (clueId: string) => boolean; // returns true if newly added
   addConnection: (from: string, to: string) => void;
+  removeConnection: (from: string, to: string) => void;
   catchLie: (questionId: string) => void;
   resetForCase: () => void;
   /** restore the board from cloud progress */
@@ -46,6 +47,9 @@ export const useEvidenceStore = create<EvidenceState>((set, get) => ({
         ? s
         : { connections: [...s.connections, { from, to }] },
     ),
+
+  removeConnection: (from, to) =>
+    set((s) => ({ connections: s.connections.filter((c) => !samePair(c, from, to)) })),
 
   catchLie: (questionId) =>
     set((s) =>

@@ -1,8 +1,10 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useCaseStore } from '../stores/caseStore';
+import { useInterrogationStore } from '../stores/interrogationStore';
 import { usePlayerStore, WELCOME_COINS } from '../stores/playerStore';
 import { isSupabaseConfigured, supabase } from './supabaseClient';
+import { syncFlags } from './syncFlags';
 
 export interface Profile {
   id: string;
@@ -28,8 +30,10 @@ interface AuthValue {
   signIn: (email: string, password: string) => Promise<{ error?: string }>;
   signUp: (email: string, password: string) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
+  /** permanently delete the account + all cloud data (Play Store requirement) */
+  deleteAccount: () => Promise<{ error?: string }>;
   refreshProfile: () => Promise<void>;
-  updateProfile: (patch: Partial<Profile>) => Promise<void>;
+  updateProfile: (patch: Partial<Profile>) => Promise<{ error?: string }>;
 }
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -87,10 +91,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // grant the one-time welcome bonus.
     usePlayerStore.getState().resetAll();
     useCaseStore.getState().resetAll();
+    useInterrogationStore.getState().clearAll();
     usePlayerStore.getState().earnCoins(WELCOME_COINS);
     // Seed a friendly name from the email handle (player can rename in Profile).
     const handle = email.split('@')[0]?.trim();
     if (handle) usePlayerStore.getState().setName(handle);
+    // Tell CloudSync to SEED the new cloud account from this fresh local state
+    // (rather than guessing "is this fresh?" and risking clobbering a real one).
+    syncFlags.seedFromLocal = true;
     // "Confirm email" is off, so signUp returns a session immediately.
     return {};
   }, []);
@@ -100,18 +108,50 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(null);
   }, []);
 
+  const deleteAccount = useCallback(async (): Promise<{ error?: string }> => {
+    if (!supabase) return { error: 'Cloud not configured' };
+    const { data: { session } } = await supabase.auth.getSession();
+    const token = session?.access_token;
+    if (!token) return { error: 'Not signed in' };
+    try {
+      const res = await fetch(`${process.env.EXPO_PUBLIC_SUPABASE_URL}/functions/v1/delete-account`, {
+        method: 'POST',
+        headers: {
+          apikey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '',
+          Authorization: `Bearer ${token}`,
+          'content-type': 'application/json',
+        },
+      });
+      if (!res.ok) return { error: `Couldn't delete the account (${res.status}). Try again.` };
+    } catch {
+      return { error: 'Network error — check your connection.' };
+    }
+    // wipe everything local, then end the session
+    usePlayerStore.getState().resetAll();
+    useCaseStore.getState().resetAll();
+    useInterrogationStore.getState().clearAll();
+    await supabase.auth.signOut();
+    setProfile(null);
+    return {};
+  }, []);
+
   const refreshProfile = useCallback(async () => {
     if (uidRef.current) await fetchProfile(uidRef.current);
   }, [fetchProfile]);
 
-  const updateProfile = useCallback(async (patch: Partial<Profile>) => {
-    if (!supabase || !uidRef.current) return;
+  const updateProfile = useCallback(async (patch: Partial<Profile>): Promise<{ error?: string }> => {
+    if (!supabase || !uidRef.current) return {};
+    const { error } = await supabase.from('profiles').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', uidRef.current);
+    if (error) {
+      // e.g. duplicate username — don't leave optimistic local state diverged.
+      return { error: /duplicate|unique/i.test(error.message) ? 'That username is taken.' : error.message };
+    }
     setProfile((p) => (p ? { ...p, ...patch } : p));
-    await supabase.from('profiles').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', uidRef.current);
+    return {};
   }, []);
 
   return (
-    <AuthContext.Provider value={{ configured, loading, session, profile, signIn, signUp, signOut, refreshProfile, updateProfile }}>
+    <AuthContext.Provider value={{ configured, loading, session, profile, signIn, signUp, signOut, deleteAccount, refreshProfile, updateProfile }}>
       {children}
     </AuthContext.Provider>
   );
