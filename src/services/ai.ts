@@ -1,19 +1,14 @@
 import type { DetectiveCase, Suspect } from '../data/caseSchema';
 import { extractClues, type ClueInfo } from '../data/clues';
-import { isSupabaseConfigured, supabase } from './supabaseClient';
+import { api, ApiError, hasSession, isApiConfigured } from './api';
 
 /**
- * AI-driven interrogation via the Supabase `interrogate` Edge Function.
+ * AI-driven interrogation via the backend's `/ai/interrogate` proxy.
  *
- * The Gemini key lives ONLY on the server (a function secret) — this client
- * never sees it. We send the prompt + the user's access token; the function
- * verifies the user and relays to Gemini. No key is shipped in the app.
+ * The Gemini key lives ONLY on the server — this client never sees it. We send
+ * the prompt with the user's access token; the backend authenticates the
+ * player, clamps the generation config and relays to Gemini.
  */
-
-const PROXY_URL = process.env.EXPO_PUBLIC_SUPABASE_URL
-  ? `${process.env.EXPO_PUBLIC_SUPABASE_URL}/functions/v1/interrogate`
-  : '';
-const ANON = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '';
 
 export interface AiTurn {
   role: 'user' | 'assistant';
@@ -42,7 +37,7 @@ const RESPONSE_SCHEMA = {
 
 /** Interrogation AI is available when the backend proxy is configured. */
 export function hasApiKey(): boolean {
-  return isSupabaseConfigured() && !!PROXY_URL;
+  return isApiConfigured();
 }
 
 function buildSystemPrompt(
@@ -102,10 +97,8 @@ export async function askSuspect(
   history: AiTurn[],
   userText: string,
 ): Promise<SuspectReply> {
-  if (!supabase || !PROXY_URL) throw new Error('Interrogation is offline right now.');
-  const { data: { session } } = await supabase.auth.getSession();
-  const token = session?.access_token;
-  if (!token) throw new Error('Sign in to interrogate the suspect.');
+  if (!isApiConfigured()) throw new Error('Interrogation is offline right now.');
+  if (!hasSession()) throw new Error('Sign in to interrogate the suspect.');
 
   const clueMap = extractClues(c);
   const collected = collectedClueIds
@@ -119,14 +112,9 @@ export async function askSuspect(
   // Gemini expects the first turn to be from the user.
   while (contents.length && contents[0].role === 'model') contents.shift();
 
-  const res = await fetch(PROXY_URL, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      apikey: ANON,
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({
+  let data: any;
+  try {
+    data = await api.post<any>('/ai/interrogate', {
       systemInstruction: { parts: [{ text: buildSystemPrompt(c, suspect, collected) }] },
       contents,
       generationConfig: {
@@ -134,19 +122,17 @@ export async function askSuspect(
         responseSchema: RESPONSE_SCHEMA,
         maxOutputTokens: 600,
         temperature: 0.9,
-        thinkingConfig: { thinkingBudget: 0 },
       },
-    }),
-  });
-
-  if (!res.ok) {
-    const body = await res.text().catch(() => '');
-    if (res.status === 401) throw new Error('Your session expired — sign in again.');
-    if (res.status === 429) throw new Error('Too many questions too fast — give it a moment.');
-    throw new Error(`Interrogation error ${res.status}: ${body.slice(0, 160)}`);
+    });
+  } catch (e) {
+    if (e instanceof ApiError) {
+      if (e.status === 401) throw new Error('Your session expired — sign in again.');
+      if (e.status === 429) throw new Error('Too many questions too fast — give it a moment.');
+      throw new Error(`Interrogation error ${e.status}: ${e.message.slice(0, 160)}`);
+    }
+    throw e;
   }
 
-  const data = await res.json();
   const text: string | undefined = data?.candidates?.[0]?.content?.parts?.[0]?.text;
   if (!text) throw new Error('The suspect said nothing usable — try rephrasing.');
 

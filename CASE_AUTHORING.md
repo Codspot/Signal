@@ -189,10 +189,10 @@ motiveBonus: 300, redHerringPenalty: 75 }`.
 ## 4. Asset references
 
 Every `photo` / `file` / `wallpaper` / `cover` is a **path or URL** the app
-loads. For a Supabase-served case, use **public Storage URLs**:
+loads. For a backend-served case, use a **public URL** the phone can reach:
 
 ```
-https://<project>.supabase.co/storage/v1/object/public/case-assets/<caseId>/<name>.jpg
+https://<your-api-host>/uploads/case-assets/<caseId>/<name>.jpg
 ```
 
 Pick clear `<name>`s now (e.g. `victim_elena.jpg`, `suspect_adrian.jpg`,
@@ -323,9 +323,9 @@ B/W with timestamp. Keep characters visually distinct.
 ## 8. After the story exists
 
 1. Generate every asset in the manifest (noir style guide, §5).
-2. Upload them to Supabase Storage bucket `case-assets/<caseId>/…` (public).
+2. Host them somewhere the phone can reach (or bundle them under `cases/<caseId>/assets/`).
 3. Replace the asset names in the JSON with their public URLs.
-4. Upsert the case into the Supabase `cases` table with `published = true`.
+4. Publish it: `API_URL=… ADMIN_KEY=… npx tsx scripts/seed-cases.ts` (POST /api/cases).
 
 (The engineer/automation handles steps 2–4; the authoring agent only produces
 the **JSON** and the **asset manifest**.)

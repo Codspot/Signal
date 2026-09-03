@@ -1,0 +1,16 @@
+{"from":"mo-0001","rel":"PAIRS_WITH","to":"me-0001","note":"A payout needs a death that reads as an accident."}
+{"from":"mo-0001","rel":"PAIRS_WITH","to":"me-0003","note":"No body means a slow claim, but it buys the killer weeks."}
+{"from":"mo-0002","rel":"PAIRS_WITH","to":"me-0010","note":"An heir with access to medicine does not need violence."}
+{"from":"mo-0003","rel":"PAIRS_WITH","to":"me-0001","note":"A workplace fall is the cheapest cover a partner has."}
+{"from":"mo-0004","rel":"PAIRS_WITH","to":"me-0003","note":"A disappearance lets the affair stay buried longest."}
+{"from":"mo-0005","rel":"PAIRS_WITH","to":"me-0002","note":"A founder's suicide note is also a resignation."}
+{"from":"mo-0010","rel":"PAIRS_WITH","to":"me-0005","note":"One dose ends the payments without a confrontation."}
+{"from":"mo-0012","rel":"PAIRS_WITH","to":"me-0004","note":"Only someone clinical makes an illness look expected."}
+{"from":"mo-0014","rel":"PAIRS_WITH","to":"me-0007","note":"The second death repeats the shape of the first."}
+{"from":"rh-0004","rel":"COUNTERS","to":"mo-0007","note":"The debt makes the help look guilty; the timestamp clears them."}
+{"from":"rh-0001","rel":"COUNTERS","to":"mo-0004","note":"The affair is real and the murder is not theirs."}
+{"from":"tw-0006","rel":"REFRAMES","to":"me-0001","note":"The fall was genuine; the staging is the crime."}
+{"from":"tw-0004","rel":"NEEDS","to":"sf-0010","note":"The victim's account has to be somewhere only a lock protects."}
+{"from":"cr-0003","rel":"GOVERNS","to":"sf-0013","note":"A chain is what makes the verdict provable rather than guessable."}
+{"from":"cr-0002","rel":"GOVERNS","to":"lk-0002","note":"Gate codes must be reachable before the gate."}
+{"from":"cr-0005","rel":"GOVERNS","to":"sf-0011","note":"Every suspect owes the player one falsifiable claim."}

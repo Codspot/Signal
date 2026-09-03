@@ -2,13 +2,12 @@ import { FontAwesome5 } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { tap } from '../../../src/services/feedback';
-import { getAsset } from '../../../src/assets/registry';
 import { DeviceShell } from '../../../src/components/device/DeviceShell';
-import { useClueCollector } from '../../../src/components/phone/ClueCollector';
-import type { LockerDevice, LockerItem } from '../../../src/data/caseSchema';
+import { DocumentGrid } from '../../../src/components/device/DocumentGrid';
+import type { LockerDevice } from '../../../src/data/caseSchema';
 import { getCaseById } from '../../../src/data/cases';
 import { useCaseStore } from '../../../src/stores/caseStore';
 import { useGameStore } from '../../../src/stores/gameStore';
@@ -29,12 +28,10 @@ export default function LockerScreen() {
 }
 
 function LockerBody({ locker, owner }: { locker: LockerDevice; owner: string }) {
-  const { promptCollect } = useClueCollector();
   const activeCaseId = useCaseStore((s) => s.activeCaseId);
   const unlockDevice = useCaseStore((s) => s.unlockDevice);
   const alreadyOpen = useCaseStore((s) => (activeCaseId ? !!s.unlocked[activeCaseId]?.locker : false));
   const [pinOk, setPinOk] = useState(alreadyOpen);
-  const [open, setOpen] = useState<LockerItem | null>(null);
 
   const unlocked = !locker.locked || !locker.pin || pinOk || alreadyOpen;
 
@@ -49,42 +46,7 @@ function LockerBody({ locker, owner }: { locker: LockerDevice; owner: string }) 
   return (
     <>
       <Text style={styles.intro}>What {owner} kept close. Hold a document to log it as evidence.</Text>
-      <View style={styles.grid}>
-        {locker.items.map((it, i) => {
-          const src = getAsset(it.image);
-          return (
-            <Pressable key={i} style={styles.item} onPress={() => setOpen(it)} onLongPress={() => it.clueId && promptCollect(it.clueId, it.clueText, it.name)} delayLongPress={300}>
-              <View style={styles.bagTop}><FontAwesome5 name="file-alt" size={10} color="#8a7f60" /><Text style={styles.bagTag}>{it.tag ?? 'DOCUMENT'}</Text></View>
-              <View style={styles.itemPhoto}>
-                {src ? <Image source={src} style={StyleSheet.absoluteFill} resizeMode="cover" /> : <FontAwesome5 name="scroll" size={26} color="#8a7f60" />}
-              </View>
-              <Text style={styles.itemName} numberOfLines={1}>{it.name}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      <Modal visible={!!open} transparent animationType="fade" onRequestClose={() => setOpen(null)} statusBarTranslucent>
-        <Pressable style={styles.backdrop} onPress={() => setOpen(null)}>
-          <Pressable style={styles.card} onPress={() => {}}>
-            {open && (
-              <>
-                <Text style={styles.cardTag}>{open.tag ?? 'DOCUMENT'}</Text>
-                {getAsset(open.image) && <Image source={getAsset(open.image)!} style={styles.cardImg} resizeMode="cover" />}
-                <Text style={styles.cardName}>{open.name}</Text>
-                <Text style={styles.cardDesc}>{open.description}</Text>
-                {open.clueId && (
-                  <Pressable onLongPress={() => promptCollect(open.clueId!, open.clueText, open.name)} delayLongPress={300} style={styles.logBtn}>
-                    <FontAwesome5 name="folder-plus" size={13} color="#0A0A0F" />
-                    <Text style={styles.logText}>HOLD TO LOG AS EVIDENCE</Text>
-                  </Pressable>
-                )}
-                <Pressable onPress={() => setOpen(null)} style={styles.closeBtn}><Text style={styles.closeText}>CLOSE</Text></Pressable>
-              </>
-            )}
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <DocumentGrid items={locker.items} />
     </>
   );
 }
@@ -151,22 +113,6 @@ const PAPER = '#ECE4CE';
 const styles = StyleSheet.create({
   note: { color: colors.textMuted, fontFamily: fonts.mono, textAlign: 'center', marginTop: spacing.xxl },
   intro: { color: colors.textMuted, fontFamily: fonts.mono, fontSize: 12, marginBottom: spacing.xs },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
-  item: { width: '47%', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 6, padding: spacing.sm, gap: spacing.sm },
-  bagTop: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  bagTag: { fontFamily: fonts.monoBold, fontSize: 9, color: colors.textMuted, letterSpacing: 1 },
-  itemPhoto: { width: '100%', aspectRatio: 1, backgroundColor: '#141414', borderRadius: 3, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  itemName: { fontFamily: fonts.monoBold, fontSize: 12, color: colors.text },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', alignItems: 'center', justifyContent: 'center', padding: spacing.xl },
-  card: { width: '100%', maxWidth: 360, backgroundColor: PAPER, borderRadius: 6, padding: spacing.lg, gap: spacing.sm },
-  cardTag: { fontFamily: fonts.monoBold, fontSize: 10, color: '#6b6453', letterSpacing: 2 },
-  cardImg: { width: '100%', aspectRatio: 4 / 3, backgroundColor: '#111', borderRadius: 3 },
-  cardName: { fontFamily: fonts.display, fontSize: 22, color: '#1a1308', letterSpacing: 0.5 },
-  cardDesc: { fontFamily: fonts.mono, fontSize: 13, color: '#1a1308', lineHeight: 19 },
-  logBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, backgroundColor: colors.accent, borderRadius: 6, paddingVertical: spacing.md, marginTop: spacing.xs },
-  logText: { color: '#0A0A0F', fontFamily: fonts.display, fontSize: 13, letterSpacing: 1 },
-  closeBtn: { alignSelf: 'flex-end', paddingVertical: spacing.sm, paddingHorizontal: spacing.md },
-  closeText: { fontFamily: fonts.display, fontSize: 14, color: '#1a1308', letterSpacing: 1 },
 
   // lock gate
   lockWrap: { alignItems: 'center', paddingTop: spacing.lg },

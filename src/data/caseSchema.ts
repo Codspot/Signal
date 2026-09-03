@@ -16,6 +16,41 @@ export interface Victim {
   voiceId?: string;
   /** date of birth, shown in the case file — a fair source for a passcode */
   dob?: string;
+  /** the fixed points of the case file. Timestamp puzzles are only fair when
+   *  the time of death stays re-readable, so these live in the victim file. */
+  timeOfDeath?: string;
+  causeOfDeath?: string;
+  foundBy?: string;
+  lastSeen?: string;
+}
+
+// ── Dossiers (the files ON people) ──────────────────────────────────────────
+
+/** One line of a dossier section. Flagged lines read red; a line with a clueId
+ *  can be long-pressed and logged like any other piece of evidence. */
+export interface DossierLine extends Clueable {
+  label: string;
+  value: string;
+  flagged?: boolean;
+}
+
+/** A section of a suspect's file: prior record, phone records, financials,
+ *  employment, medical, social — whatever the case actually needs. */
+export interface DossierSection {
+  title: string;
+  /** FontAwesome5 icon name, e.g. "phone-alt" */
+  icon?: string;
+  lines: DossierLine[];
+  note?: string;
+}
+
+export interface Dossier {
+  age?: number;
+  address?: string;
+  /** their account of the night, in their own words — the sentence a clue breaks */
+  statement?: string;
+  statementTime?: string;
+  sections?: DossierSection[];
 }
 
 export interface Suspect {
@@ -31,6 +66,8 @@ export interface Suspect {
   alibiBreaker?: string;
   /** free-text personality brief for the AI interrogation (tone, tells, demeanor) */
   persona?: string;
+  /** the police file on them — read before the first question */
+  dossier?: Dossier;
 }
 
 export interface Characters {
@@ -105,6 +142,23 @@ export interface CallEntry extends Clueable {
   duration?: string;
 }
 
+/**
+ * An app that is not what it says on the icon — a calculator, a weather app —
+ * hiding what the victim kept from everyone. The code is found elsewhere in the
+ * case (a number in a photo, two halves in a note and a thread), so the vault is
+ * the second door in a chain rather than a lock with no key.
+ * The icon MUST be visible from the first second: the player has to see the door
+ * before they find the key. Contents reuse LockerItem.
+ */
+export interface VaultApp {
+  /** what the icon pretends to be, e.g. "Calculator" (default) */
+  disguisedAs?: string;
+  /** the code; typed into the disguise and confirmed with = */
+  pin: string;
+  pinHint?: string;
+  items: LockerItem[];
+}
+
 export interface PhoneApps {
   messages?: MessageThread[];
   photos?: Photo[];
@@ -112,6 +166,7 @@ export interface PhoneApps {
   maps?: MapEntry[];
   notes?: NoteEntry[];
   callLog?: CallEntry[];
+  vault?: VaultApp;
 }
 
 export interface PhoneDevice {

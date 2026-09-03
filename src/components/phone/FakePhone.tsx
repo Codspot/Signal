@@ -23,6 +23,7 @@ import { MapsApp } from './apps/MapsApp';
 import { MessagesApp } from './apps/MessagesApp';
 import { NotesApp } from './apps/NotesApp';
 import { PhotosApp } from './apps/PhotosApp';
+import { VaultApp } from './apps/VaultApp';
 
 interface Props {
   phone: PhoneDevice;
@@ -96,6 +97,7 @@ export function FakePhone({ phone, ownerName, onExit }: Props) {
       case 'notes': return <NotesApp notes={apps.notes ?? []} onBack={home} />;
       case 'callLog': return <CallLogApp calls={apps.callLog ?? []} onBack={home} />;
       case 'browserHistory': return <BrowserHistoryApp history={apps.browserHistory ?? []} onBack={home} />;
+      case 'vault': return apps.vault ? <VaultApp vault={apps.vault} onBack={home} /> : null;
       default: return null;
     }
   };

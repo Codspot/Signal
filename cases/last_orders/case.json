@@ -7,7 +7,6 @@
   "estimatedTime": 25,
   "dailyCase": false,
   "releaseDate": "2026-07-15",
-
   "characters": {
     "victim": {
       "name": "Rehan Dsouza",
@@ -15,7 +14,11 @@
       "occupation": "Bar Owner",
       "photo": "victim_rehan.jpg",
       "dob": "14 August 1987",
-      "voiceId": "male_calm"
+      "voiceId": "male_calm",
+      "lastSeen": "Sun 12:55 AM — alone in the closed bar, on his own phone camera",
+      "timeOfDeath": "Sun, between 1:00 and 1:30 AM",
+      "causeOfDeath": "Recorded as a fall — cervical fracture, cellar stairs",
+      "foundBy": "Anjali Pereira, morning cleaner, 6:10 AM"
     },
     "suspects": [
       {
@@ -28,7 +31,82 @@
         "alibi": "Says he cabbed home at 12:10 AM, right after closing",
         "alibiBreaker": "cctv_rear_001",
         "persona": "Warm, backslapping, calls Rehan 'my brother' constantly. Deflects with grief and twenty years of shared history. Turns sharp, precise and lawyerly the instant money or numbers come up; corrects himself when cornered.",
-        "voiceId": "male_nervous"
+        "voiceId": "male_nervous",
+        "dossier": {
+          "age": 41,
+          "address": "Flat 604, Sagar Heights, Bandra West",
+          "statement": "We closed at twelve like every Saturday. I cashed the till, locked the front, called a cab at ten past and went straight home. I did not go back inside. I found out about Rehan the same way everyone did — Anjali's phone call in the morning.",
+          "statementTime": "Signed Sun 07:52",
+          "sections": [
+            {
+              "title": "Phone records",
+              "icon": "phone-alt",
+              "lines": [
+                {
+                  "label": "Sat 21:44 · outgoing",
+                  "value": "Rehan Dsouza · 2m 10s · tower: Khar West"
+                },
+                {
+                  "label": "Sun 00:12 · outgoing",
+                  "value": "Metro Cabs booking · tower: Khar West"
+                },
+                {
+                  "label": "Sun 00:31 – 01:38",
+                  "value": "Handset off — no tower contact for 67 minutes",
+                  "flagged": true,
+                  "isClue": true,
+                  "clueId": "dossier_karan_phone_001",
+                  "clueText": "Karan's phone was switched off from 00:31 to 01:38 — the only time in two years of records that it went dark."
+                },
+                {
+                  "label": "Sun 01:39 · incoming",
+                  "value": "Missed — Metro Cabs · tower: Khar West"
+                }
+              ],
+              "note": "Two years of records requested. This is the only gap in them."
+            },
+            {
+              "title": "Financials",
+              "icon": "rupee-sign",
+              "lines": [
+                {
+                  "label": "Declared income",
+                  "value": "₹2,10,000 / month (partner draw)"
+                },
+                {
+                  "label": "Personal loan",
+                  "value": "₹38,00,000 outstanding · 11 EMIs behind as of March"
+                },
+                {
+                  "label": "April",
+                  "value": "All 11 arrears cleared in one transfer, ₹9,60,000, source 'business'",
+                  "flagged": true,
+                  "isClue": true,
+                  "clueId": "dossier_karan_money_001",
+                  "clueText": "Karan cleared ₹9.6 lakh of loan arrears in one April transfer he logged as 'business'."
+                }
+              ]
+            },
+            {
+              "title": "Employment / association",
+              "icon": "briefcase",
+              "lines": [
+                {
+                  "label": "Role",
+                  "value": "Partner, Meridian Hospitality LLP — since 02.03.2019"
+                },
+                {
+                  "label": "Access",
+                  "value": "Front, rear and cellar keys. Alarm code holder."
+                },
+                {
+                  "label": "Prior record",
+                  "value": "None"
+                }
+              ]
+            }
+          ]
+        }
       },
       {
         "id": "meera_fernandes",
@@ -39,11 +117,73 @@
         "motive": "Rehan fired her three days earlier after a public blow-up",
         "alibi": "Home by midnight — a food delivery timestamp proves it",
         "persona": "Blunt, proud, still furious about the firing and won't hide it. Honest to a fault, swears freely, but has nothing to conceal and says so plainly.",
-        "voiceId": "female_worried"
+        "voiceId": "female_worried",
+        "dossier": {
+          "age": 34,
+          "address": "12/B Vasco Lane, Chembur",
+          "statement": "He fired me in front of the whole kitchen for something that was not my fault, and yes I said things I meant. I was home by midnight. I ordered food, it came at 12:26, the boy will tell you. I did not go back to that place and I would not have gone back for him.",
+          "statementTime": "Signed Sun 09:15",
+          "sections": [
+            {
+              "title": "Prior record",
+              "icon": "gavel",
+              "lines": [
+                {
+                  "label": "2021",
+                  "value": "Public-nuisance complaint after a restaurant dispute — withdrawn"
+                },
+                {
+                  "label": "Note",
+                  "value": "Complaint was filed by a former employer and withdrawn the same week."
+                }
+              ],
+              "note": "A record is a pattern only if the pattern is real. Read this against her statement, not instead of it."
+            },
+            {
+              "title": "Phone records",
+              "icon": "phone-alt",
+              "lines": [
+                {
+                  "label": "Sat 23:58 · app",
+                  "value": "Food order placed · tower: Chembur"
+                },
+                {
+                  "label": "Sun 00:26 · incoming",
+                  "value": "Delivery rider · 41s · tower: Chembur",
+                  "flagged": false,
+                  "isClue": true,
+                  "clueId": "dossier_meera_alibi_001",
+                  "clueText": "Meera's phone was on a Chembur tower at 00:26, twelve kilometres from the bar — her alibi holds."
+                },
+                {
+                  "label": "Sun 00:26 – 07:00",
+                  "value": "Handset stationary, Chembur tower"
+                }
+              ]
+            },
+            {
+              "title": "Employment",
+              "icon": "briefcase",
+              "lines": [
+                {
+                  "label": "Role",
+                  "value": "Head Chef, Meridian — Jun 2021 to 30 Apr (terminated)"
+                },
+                {
+                  "label": "Access",
+                  "value": "Kitchen door key returned on termination — signed for by K. Shetty"
+                },
+                {
+                  "label": "Dues",
+                  "value": "Two months' salary unpaid at termination"
+                }
+              ]
+            }
+          ]
+        }
       }
     ]
   },
-
   "devices": {
     "phone": {
       "owner": "Rehan Dsouza",
@@ -65,7 +205,11 @@
                 "clueId": "msg_gap_001",
                 "clueText": "The accountant warned Rehan that ₹40 lakh was missing, routed through a shell vendor tied to Karan."
               },
-              { "sender": "Rehan", "text": "Come by after closing. I'll pull the ledger.", "time": "Sat 8:18 PM" }
+              {
+                "sender": "Rehan",
+                "text": "Come by after closing. I'll pull the ledger.",
+                "time": "Sat 8:18 PM"
+              }
             ]
           },
           {
@@ -79,7 +223,11 @@
                 "clueId": "msg_audit_001",
                 "clueText": "Rehan told Karan a full audit would start Monday — hours before he died."
               },
-              { "sender": "Karan", "text": "Relax, brother. It's all clean.", "time": "Sat 9:42 PM" }
+              {
+                "sender": "Karan",
+                "text": "Relax, brother. It's all clean.",
+                "time": "Sat 9:42 PM"
+              }
             ]
           },
           {
@@ -115,8 +263,24 @@
           }
         ],
         "photos": [
-          { "file": "photo_opening_night.jpg", "date": "2 Mar 2019" },
-          { "file": "photo_new_cocktail.jpg", "date": "Apr 30" },
+          {
+            "file": "photo_opening_night.jpg",
+            "date": "2 Mar 2019",
+            "hotspots": [
+              {
+                "id": "hotspot_opening_001",
+                "x": 0.62,
+                "y": 0.38,
+                "r": 0.13,
+                "label": "The framed first note behind the bar — 02.03.19",
+                "clueText": "The first note Meridian ever took is framed behind the bar, dated 02.03.19 — the night Rehan and Karan opened."
+              }
+            ]
+          },
+          {
+            "file": "photo_new_cocktail.jpg",
+            "date": "Apr 30"
+          },
           {
             "file": "evidence_bar_1255.jpg",
             "date": "Sun 12:55 AM",
@@ -124,7 +288,10 @@
             "clueId": "photo_001",
             "clueText": "A photo timestamped 12:55 AM shows Rehan alone in the closed bar — alive, long after Karan says he left."
           },
-          { "file": "photo_cellar_stock.jpg", "date": "Apr 12" }
+          {
+            "file": "photo_cellar_stock.jpg",
+            "date": "Apr 12"
+          }
         ],
         "callLog": [
           {
@@ -135,11 +302,23 @@
             "clueId": "call_001",
             "clueText": "Karan called Rehan at 1:02 AM — supposedly an hour after he'd gone home."
           },
-          { "name": "Sunil (Accountant)", "type": "incoming", "time": "Sat 8:14 PM", "duration": "6m 20s" },
-          { "name": "Meera (Chef)", "type": "missed", "time": "Wed 2:05 PM" }
+          {
+            "name": "Sunil (Accountant)",
+            "type": "incoming",
+            "time": "Sat 8:14 PM",
+            "duration": "6m 20s"
+          },
+          {
+            "name": "Meera (Chef)",
+            "type": "missed",
+            "time": "Wed 2:05 PM"
+          }
         ],
         "maps": [
-          { "savedLocation": "Meridian Bar", "savedTime": "Daily" },
+          {
+            "savedLocation": "Meridian Bar",
+            "savedTime": "Daily"
+          },
           {
             "savedLocation": "Coastal Supplies, Vashi",
             "savedTime": "Sat 8:22 PM",
@@ -156,8 +335,42 @@
             "clueId": "browser_001",
             "clueText": "Rehan researched forensic auditors and partnership fraud the day he died."
           },
-          { "url": "how to dissolve a business partnership India", "date": "Fri" }
-        ]
+          {
+            "url": "how to dissolve a business partnership India",
+            "date": "Fri"
+          }
+        ],
+        "vault": {
+          "disguisedAs": "Calculator",
+          "pin": "0203",
+          "pinHint": "It is not a calculator. Rehan set the code to the night everything started — look for the framed first note in the opening-night photo, and enter it as day then month.",
+          "items": [
+            {
+              "name": "The second ledger",
+              "tag": "PHOTOGRAPH",
+              "description": "Twelve pages of a handwritten book, photographed one at a time. Every 'Coastal Supplies' invoice appears twice — once as a payment, once as cash back to K. Rehan had been documenting it for months before he said a word.",
+              "isClue": true,
+              "clueId": "vault_ledger_001",
+              "clueText": "Rehan had photographed a second ledger proving the Coastal Supplies invoices came back to Karan as cash."
+            },
+            {
+              "name": "Key-man policy — draft",
+              "tag": "DOCUMENT",
+              "description": "An unsigned key-man insurance draft naming both partners, with the beneficiary clause circled twice and a note in the margin: 'ask lawyer if this survives a buyout'.",
+              "isClue": true,
+              "clueId": "vault_policy_001",
+              "clueText": "An unsigned key-man policy with the beneficiary clause circled — Rehan was checking whether it survived a buyout."
+            },
+            {
+              "name": "Voice memo — 28 Apr, 11:41 PM",
+              "tag": "AUDIO NOTE",
+              "description": "Rehan, tired, talking to himself: 'Twenty years. I'll give him Monday to say it himself. If he doesn't, the auditor says it for him.' Nothing else on the recording but the bar's fridge hum.",
+              "isClue": true,
+              "clueId": "vault_memo_001",
+              "clueText": "A voice memo: Rehan planned to give Karan until Monday to confess before the auditor did it for him."
+            }
+          ]
+        }
       }
     },
     "bank": {
@@ -199,7 +412,6 @@
       ]
     }
   },
-
   "interrogation": {
     "karan_shetty": {
       "opening": "Rehan wasn't just my partner, Detective. He was my brother. Twenty years. Ask me anything.",
@@ -246,44 +458,159 @@
       ]
     }
   },
-
   "timeline": [
-    { "id": "t_gap", "order": 10, "time": "Sat 8:15 PM", "label": "Accountant warns Rehan: ₹40L missing via 'Coastal Supplies'", "source": "MESSAGES", "clueId": "msg_gap_001" },
-    { "id": "t_audit", "order": 20, "time": "Sat 9:40 PM", "label": "Rehan warns Karan the auditor starts Monday", "source": "MESSAGES", "clueId": "msg_audit_001" },
-    { "id": "t_close", "order": 30, "time": "Sun 12:00 AM", "label": "Last call — Meridian closes", "place": "Meridian Bar", "source": "ESTABLISHED" },
-    { "id": "t_claim", "order": 35, "time": "Sun · 12:10 AM", "label": "“I cabbed home at ten past twelve.”", "place": "Home", "source": "TESTIMONY", "claimBy": "karan_shetty", "contradicts": "t_cctv" },
-    { "id": "t_photo", "order": 38, "time": "Sun 12:55 AM", "label": "Rehan photographs himself alone in the closed bar — still alive", "place": "Meridian Bar", "source": "PHOTOS", "clueId": "photo_001" },
-    { "id": "t_cctv", "order": 40, "time": "Sun 1:03 AM", "label": "Karan re-enters the bar's rear door", "place": "Meridian Bar", "source": "CCTV", "clueId": "cctv_rear_001" },
-    { "id": "t_deposit", "order": 45, "time": "Sun 1:05 AM", "label": "₹1.42L cash night-deposit hits the bar account", "source": "BANK", "clueId": "bank_001" },
-    { "id": "t_found", "order": 50, "time": "Sun 8:30 AM", "label": "Rehan found dead at the foot of the cellar stairs", "place": "Meridian Bar", "source": "FORENSICS" }
+    {
+      "id": "t_gap",
+      "order": 10,
+      "time": "Sat 8:15 PM",
+      "label": "Accountant warns Rehan: ₹40L missing via 'Coastal Supplies'",
+      "source": "MESSAGES",
+      "clueId": "msg_gap_001"
+    },
+    {
+      "id": "t_audit",
+      "order": 20,
+      "time": "Sat 9:40 PM",
+      "label": "Rehan warns Karan the auditor starts Monday",
+      "source": "MESSAGES",
+      "clueId": "msg_audit_001"
+    },
+    {
+      "id": "t_close",
+      "order": 30,
+      "time": "Sun 12:00 AM",
+      "label": "Last call — Meridian closes",
+      "place": "Meridian Bar",
+      "source": "ESTABLISHED"
+    },
+    {
+      "id": "t_claim",
+      "order": 35,
+      "time": "Sun · 12:10 AM",
+      "label": "“I cabbed home at ten past twelve.”",
+      "place": "Home",
+      "source": "TESTIMONY",
+      "claimBy": "karan_shetty",
+      "contradicts": "t_cctv"
+    },
+    {
+      "id": "t_photo",
+      "order": 38,
+      "time": "Sun 12:55 AM",
+      "label": "Rehan photographs himself alone in the closed bar — still alive",
+      "place": "Meridian Bar",
+      "source": "PHOTOS",
+      "clueId": "photo_001"
+    },
+    {
+      "id": "t_cctv",
+      "order": 40,
+      "time": "Sun 1:03 AM",
+      "label": "Karan re-enters the bar's rear door",
+      "place": "Meridian Bar",
+      "source": "CCTV",
+      "clueId": "cctv_rear_001"
+    },
+    {
+      "id": "t_deposit",
+      "order": 45,
+      "time": "Sun 1:05 AM",
+      "label": "₹1.42L cash night-deposit hits the bar account",
+      "source": "BANK",
+      "clueId": "bank_001"
+    },
+    {
+      "id": "t_found",
+      "order": 50,
+      "time": "Sun 8:30 AM",
+      "label": "Rehan found dead at the foot of the cellar stairs",
+      "place": "Meridian Bar",
+      "source": "FORENSICS"
+    },
+    {
+      "id": "t_phone_off",
+      "order": 36,
+      "time": "Sun · 12:31 AM",
+      "label": "Karan's handset goes off for 67 minutes",
+      "source": "PHONE RECORDS",
+      "clueId": "dossier_karan_phone_001",
+      "contradicts": "t_claim"
+    }
   ],
-
   "solution": {
     "culprit": "karan_shetty",
-    "requiredClues": ["msg_gap_001", "cctv_rear_001", "bank_embezzle_001"],
-    "bonusClues": ["msg_audit_001", "note_buyout_001", "note_pins_001", "call_001", "photo_001", "maps_001", "browser_001", "bank_001", "msg_meera_001"],
+    "requiredClues": [
+      "msg_gap_001",
+      "cctv_rear_001",
+      "bank_embezzle_001"
+    ],
+    "bonusClues": [
+      "msg_audit_001",
+      "note_buyout_001",
+      "note_pins_001",
+      "call_001",
+      "photo_001",
+      "maps_001",
+      "browser_001",
+      "bank_001",
+      "msg_meera_001",
+      "hotspot_opening_001",
+      "vault_ledger_001",
+      "vault_policy_001",
+      "vault_memo_001",
+      "dossier_karan_phone_001",
+      "dossier_karan_money_001",
+      "dossier_meera_alibi_001"
+    ],
     "deduction": {
       "methodOptions": [
-        { "id": "staged_fall", "label": "Pushed him down the cellar stairs, staged a drunk fall" },
-        { "id": "poison", "label": "Poisoned his last drink" },
-        { "id": "hired", "label": "Paid someone else to do it" },
-        { "id": "accident", "label": "It really was a drunken accident" }
+        {
+          "id": "staged_fall",
+          "label": "Pushed him down the cellar stairs, staged a drunk fall"
+        },
+        {
+          "id": "poison",
+          "label": "Poisoned his last drink"
+        },
+        {
+          "id": "hired",
+          "label": "Paid someone else to do it"
+        },
+        {
+          "id": "accident",
+          "label": "It really was a drunken accident"
+        }
       ],
       "correctMethod": "staged_fall",
       "motiveOptions": [
-        { "id": "embezzlement", "label": "Bury the ₹40 lakh he stole before the audit" },
-        { "id": "insurance", "label": "Cash in the key-man insurance payout" },
-        { "id": "frame_chef", "label": "Pin it on the chef he'd just fired" },
-        { "id": "falling_out", "label": "A personal feud between old partners" }
+        {
+          "id": "embezzlement",
+          "label": "Bury the ₹40 lakh he stole before the audit"
+        },
+        {
+          "id": "insurance",
+          "label": "Cash in the key-man insurance payout"
+        },
+        {
+          "id": "frame_chef",
+          "label": "Pin it on the chef he'd just fired"
+        },
+        {
+          "id": "falling_out",
+          "label": "A personal feud between old partners"
+        }
       ],
       "correctMotive": "embezzlement",
-      "provingClues": ["msg_gap_001", "bank_embezzle_001", "cctv_rear_001"]
+      "provingClues": [
+        "msg_gap_001",
+        "bank_embezzle_001",
+        "cctv_rear_001"
+      ]
     },
     "endingFull": "Karan had bled the bar for a year through a shell vendor. When Rehan's auditor threatened to expose it on Monday, Karan came back after closing, put his 'brother' down the cellar stairs, and dressed it as one last drunken night. The trace to Coastal Supplies and the 1:03 AM camera hang it on him.",
     "endingPartial": "You named Karan — but without the money trail and the rear-door camera, his lawyer calls it a coincidence and a drunk man's fall.",
     "endingWrong": "Wrong call. Karan collects the insurance, keeps the bar, and pours himself a drink."
   },
-
   "scoring": {
     "basePoints": 1000,
     "timeBonus": 0,

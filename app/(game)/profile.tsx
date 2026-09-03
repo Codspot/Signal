@@ -1,19 +1,18 @@
 import { FontAwesome5 } from '@expo/vector-icons';
-import { decode } from 'base64-arraybuffer';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { api } from '../../src/services/api';
 import { useAuth } from '../../src/services/auth';
-import { supabase } from '../../src/services/supabaseClient';
 import { usePlayerStore } from '../../src/stores/playerStore';
 import { colors, fonts, spacing } from '../../src/theme';
 
 export default function ProfileScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { session, profile, configured, updateProfile, signOut, deleteAccount } = useAuth();
+  const { session, profile, configured, updateProfile, refreshProfile, signOut, deleteAccount } = useAuth();
 
   const confirmDelete = () => {
     Alert.alert(
@@ -54,27 +53,30 @@ export default function ProfileScreen() {
   const avatarUri = profile?.avatar_url ? `${profile.avatar_url}${bust ? `?t=${bust}` : ''}` : null;
 
   const pickAvatar = async () => {
-    if (!supabase || !uid) { Alert.alert('Sign in first', 'Avatars are saved to your account.'); return; }
+    if (!uid) { Alert.alert('Sign in first', 'Avatars are saved to your account.'); return; }
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) { Alert.alert('Permission needed', 'Allow photo access to set an avatar.'); return; }
     const res = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images, allowsEditing: true, aspect: [1, 1], quality: 0.7, base64: true,
+      mediaTypes: ImagePicker.MediaTypeOptions.Images, allowsEditing: true, aspect: [1, 1], quality: 0.7,
     });
-    if (res.canceled || !res.assets[0]?.base64) return;
+    if (res.canceled || !res.assets[0]?.uri) return;
     const asset = res.assets[0];
-    const base64 = asset.base64!;
     setUploading(true);
     try {
       const ext = (asset.uri.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z]/g, '') || 'jpg';
-      const path = `${uid}/avatar.${ext}`;
-      const { error } = await supabase.storage.from('avatars').upload(path, decode(base64), {
-        contentType: asset.mimeType ?? `image/${ext}`, upsert: true,
-      });
-      if (error) throw error;
-      const { data } = supabase.storage.from('avatars').getPublicUrl(path);
-      // store the CLEAN url; bust the local <Image> cache so the new photo shows now
-      await updateProfile({ avatar_url: data.publicUrl });
+      // RN's fetch understands this {uri,name,type} shape as a file part.
+      const form = new FormData();
+      form.append('file', {
+        uri: asset.uri,
+        name: `avatar.${ext}`,
+        type: asset.mimeType ?? `image/${ext}`,
+      } as unknown as Blob);
+      const { avatar_url } = await api.upload<{ avatar_url: string }>('/profile/avatar', form);
+      // The server already stored it on the profile; refresh so the UI agrees,
+      // and bust the local <Image> cache so the new photo shows immediately.
+      await refreshProfile();
       setBust(Date.now());
+      void avatar_url;
     } catch (e: any) {
       Alert.alert('Upload failed', e?.message ?? 'Could not upload avatar.');
     } finally {

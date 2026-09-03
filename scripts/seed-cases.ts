@@ -1,47 +1,48 @@
-// @ts-nocheck
 /**
- * Seed the bundled cases into Supabase `public.cases` (published).
- * Run once after creating the project + running supabase/schema.sql:
+ * Publish the bundled cases to the SIGNAL backend.
  *
- *   SUPABASE_URL=https://xxxx.supabase.co \
- *   SUPABASE_SERVICE_KEY=<service_role secret> \
+ * Run once the backend is up (see backend/README.md):
+ *
+ *   API_URL=http://localhost:4100 \
+ *   ADMIN_KEY=<the backend's ADMIN_KEY> \
  *   npx tsx scripts/seed-cases.ts
  *
- * The service_role key is from Dashboard → Project Settings → API. It is a
- * server-side secret — never put it in the app or commit it.
+ * Idempotent: re-running updates each case in place.
  */
 import { BUNDLED_CASES } from '../src/data/cases';
 
-(async () => {
-  const URL = process.env.SUPABASE_URL;
-  const KEY = process.env.SUPABASE_SERVICE_KEY;
-  if (!URL || !KEY) {
-    console.error('Set SUPABASE_URL and SUPABASE_SERVICE_KEY env vars.');
+async function main() {
+  const API = (process.env.API_URL ?? 'http://localhost:4100').replace(/\/$/, '');
+  const KEY = process.env.ADMIN_KEY;
+  if (!KEY) {
+    console.error('Set ADMIN_KEY (it must match the backend\'s ADMIN_KEY).');
     process.exit(1);
   }
 
-  const rows = BUNDLED_CASES.map((c, i) => ({
-    id: c.id,
-    slug: c.id,
-    data: c,
-    is_daily: !!c.dailyCase,
-    published: true,
-    release_date: c.releaseDate ?? null,
-    sort: i,
-  }));
+  let failed = 0;
+  for (const [i, c] of BUNDLED_CASES.entries()) {
+    const res = await fetch(`${API}/api/cases`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-admin-key': KEY },
+      body: JSON.stringify({
+        id: c.id,
+        data: c,
+        is_daily: c.dailyCase,
+        published: true,
+        release_date: c.releaseDate || undefined,
+        sort: i,
+      }),
+    });
+    if (res.ok) {
+      console.log(`  ✓ ${c.id} — ${c.title}`);
+    } else {
+      failed++;
+      console.error(`  ✗ ${c.id} → ${res.status} ${(await res.text()).slice(0, 200)}`);
+    }
+  }
 
-  const res = await fetch(`${URL}/rest/v1/cases`, {
-    method: 'POST',
-    headers: {
-      apikey: KEY,
-      Authorization: `Bearer ${KEY}`,
-      'Content-Type': 'application/json',
-      Prefer: 'resolution=merge-duplicates,return=minimal',
-    },
-    body: JSON.stringify(rows),
-  });
+  console.log(`\n${BUNDLED_CASES.length - failed}/${BUNDLED_CASES.length} case(s) published to ${API}`);
+  if (failed) process.exit(1);
+}
 
-  console.log(`HTTP ${res.status}`);
-  if (!res.ok) console.error(await res.text());
-  else console.log(`✓ Upserted ${rows.length} cases.`);
-})();
+void main();

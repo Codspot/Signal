@@ -33,12 +33,19 @@ function Icon({ def, onPress }: { def: PhoneAppDef | Deco; onPress?: () => void 
   );
 }
 
-export function PhoneHome({ wallpaper, onOpenApp }: Props) {
+export function PhoneHome({ apps, wallpaper, onOpenApp }: Props) {
+  // The vault wears its disguise here — the player must see the door from the
+  // first second, long before they find the key.
+  const vault = apps.vault
+    ? { ...APP('vault'), label: apps.vault.disguisedAs ?? 'Calculator' }
+    : null;
+
   const grid: { def: PhoneAppDef | Deco; key?: PhoneAppKey }[] = [
     { def: APP('photos'), key: 'photos' },
     { def: APP('maps'), key: 'maps' },
     { def: APP('notes'), key: 'notes' },
-    ...DECO.map((d) => ({ def: d })),
+    ...(vault ? [{ def: vault, key: 'vault' as PhoneAppKey }] : []),
+    ...DECO.filter((d) => !vault || d.label !== 'Camera').map((d) => ({ def: d })),
   ];
   const dock: { def: PhoneAppDef; key: PhoneAppKey }[] = [
     { def: APP('callLog'), key: 'callLog' },

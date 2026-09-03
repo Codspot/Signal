@@ -1,0 +1,54 @@
+services:
+  memgraph:
+    image: memgraph/memgraph-mage:1.22-memgraph-2.22
+    container_name: case-bank-memgraph
+    ports:
+      - "7696:7687"   # bolt — 7696, distinct from coalwren (7688), phonk (7692), lyric (7694)
+      - "7450:7444"   # log stream
+    # No MEMGRAPH_USER/PASSWORD: Memgraph rejects an empty username outright
+    # ("Invalid user name") rather than reading it as no-auth. Omitting the vars
+    # leaves auth disabled, which is what we want for a local bank.
+    command: ["--log-level=WARNING", "--also-log-to-stderr", "--schema-info-enabled=true"]
+    volumes:
+      - case_memgraph_data:/var/lib/memgraph
+      - case_memgraph_log:/var/log/memgraph
+    healthcheck:
+      test: ["CMD-SHELL", "echo 'RETURN 1;' | mgconsole --host localhost --port 7687 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  # Memgraph Lab — built-in graph browser (separate from our custom 3D UI)
+  lab:
+    image: memgraph/lab:latest
+    container_name: case-bank-lab
+    ports:
+      - "3007:3000"
+    depends_on:
+      memgraph:
+        condition: service_healthy
+    environment:
+      QUICK_CONNECT_MG_HOST: memgraph
+      QUICK_CONNECT_MG_PORT: 7687
+
+  # Graph API — serves the 3D UI (FastAPI, reads from Memgraph)
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: case-bank-api
+    ports:
+      - "8006:8000"
+    depends_on:
+      memgraph:
+        condition: service_healthy
+    environment:
+      MEMGRAPH_URI: bolt://memgraph:7687
+    volumes:
+      - ./scripts:/app/scripts
+      - ./data:/app/data
+
+volumes:
+  case_memgraph_data:
+  case_memgraph_log:

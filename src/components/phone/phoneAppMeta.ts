@@ -21,6 +21,8 @@ export const PHONE_APPS: PhoneAppDef[] = [
   { key: 'notes', label: 'Notes', icon: 'sticky-note', color: '#FECC00', iconColor: '#4a3b00' },
   { key: 'callLog', label: 'Phone', icon: 'phone-alt', color: '#34C759', dock: true },
   { key: 'browserHistory', label: 'Safari', icon: 'compass', color: '#0A84FF', dock: true },
+  // The disguise. Label is overridden per case by vault.disguisedAs.
+  { key: 'vault', label: 'Calculator', icon: 'calculator', color: '#1c1c1e' },
 ];
 
 export function appItemCount(apps: PhoneApps, key: PhoneAppKey): number {

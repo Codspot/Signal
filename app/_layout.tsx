@@ -116,6 +116,7 @@ function GameStack() {
           <Stack.Screen name="(game)/settings" options={{ headerShown: false, animation: 'none' }} />
           <Stack.Screen name="(game)/signin" options={{ headerShown: false }} />
           <Stack.Screen name="(game)/interrogation" options={{ headerShown: false }} />
+          <Stack.Screen name="(game)/dossiers" options={{ headerShown: false }} />
           <Stack.Screen name="(game)/accusation" options={{ headerShown: false }} />
           <Stack.Screen name="(game)/result" options={{ headerShown: false, animation: 'fade', animationDuration: 400 }} />
     </Stack>

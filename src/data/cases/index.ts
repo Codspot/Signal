@@ -2,10 +2,10 @@ import type { DetectiveCase } from '../caseSchema';
 import caseLastOrders from './case_last_orders';
 
 /**
- * Bundled cases. In production the library is Supabase-driven and starts empty;
+ * Bundled cases. In production the library is backend-driven and starts empty;
  * for now we ship ONE playable test case ("Last Orders", with real generated
  * art) so the app can be exercised end-to-end offline. Remove it here once
- * cases are published via Supabase.
+ * cases are published via the backend (POST /api/cases).
  */
 export const BUNDLED_CASES: DetectiveCase[] = [caseLastOrders];
 

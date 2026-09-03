@@ -43,8 +43,8 @@ instead of a still, generate this and use its URL for `cctv.footage[0].file`:
 1. Generate every asset above in the noir style (Higgsfield: portraits →
    `nano_banana_2`, scenes/evidence/CCTV → `gpt_image_2`, video → the CLI's
    video model).
-2. Upload to Supabase Storage: `case-assets/case_last_orders/<name>` (public bucket).
+2. Host them where the phone can reach them, or keep them bundled in `assets/` here.
 3. In `case.json`, replace each bare asset name with its public URL:
-   `https://<project>.supabase.co/storage/v1/object/public/case-assets/case_last_orders/<name>`
+   `https://<your-api-host>/uploads/case-assets/case_last_orders/<name>`
 4. Upsert the row into the `cases` table: `id='case_last_orders'`, `data=<the JSON>`,
    `published=true`, `sort=1` (and `is_daily=false`).

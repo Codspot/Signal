@@ -124,6 +124,18 @@ export default function DeviceHubScreen() {
           </Pressable>
         </View>
 
+        {/* Case files — the files ON people, read before the first question */}
+        <Pressable onPress={() => { tap(); router.push('/(game)/dossiers'); }} style={({ pressed }) => [styles.filesBar, pressed && styles.pressed]}>
+          <View style={styles.filesIcon}><FontAwesome5 name="folder-open" size={18} color={colors.accent} /></View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.filesTitle}>CASE FILES</Text>
+            <Text style={styles.filesSub}>
+              VICTIM + {detectiveCase.characters.suspects.length} SUSPECT FILES · STATEMENTS, RECORDS
+            </Text>
+          </View>
+          <FontAwesome5 name="chevron-right" size={16} color={colors.textMuted} />
+        </Pressable>
+
         {/* Evidence board bar */}
         <Pressable onPress={() => router.push('/(game)/evidence')} style={({ pressed }) => [styles.boardBar, pressed && styles.pressed]}>
           <View style={styles.boardIcon}><FontAwesome5 name="map-pin" size={20} color={colors.accent} /></View>
@@ -192,6 +204,10 @@ const styles = StyleSheet.create({
   darkIcon: { width: 52, height: 52, borderRadius: 26, borderWidth: 1, borderColor: colors.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
   darkTitle: { fontFamily: fonts.display, fontSize: 16, color: colors.text, letterSpacing: 0.5, lineHeight: 18 },
   available: { fontFamily: fonts.monoBold, fontSize: 10, color: colors.accent, letterSpacing: 1 },
+  filesBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 6, padding: spacing.lg },
+  filesIcon: { width: 44, height: 44, borderRadius: 6, borderWidth: 1, borderColor: colors.accentDim, alignItems: 'center', justifyContent: 'center' },
+  filesTitle: { fontFamily: fonts.display, fontSize: 18, color: colors.text, letterSpacing: 1 },
+  filesSub: { fontFamily: fonts.mono, fontSize: 10, color: colors.textMuted, letterSpacing: 1 },
   boardBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.paper, borderRadius: 6, padding: spacing.lg },
   boardIcon: { width: 44, height: 44, borderRadius: 6, backgroundColor: '#1a1a1a', alignItems: 'center', justifyContent: 'center' },
   boardTitle: { fontFamily: fonts.display, fontSize: 18, color: '#1a1a1a', letterSpacing: 1 },

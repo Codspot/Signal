@@ -16,7 +16,9 @@ export interface CaseProgress {
  * Tracks which case is active and per-case progress. Resets the evidence
  * board whenever a fresh investigation begins.
  */
-export type DeviceKey = 'phone' | 'bank' | 'locker';
+// 'vault' is a phone app, not a Devices entry, but it unlocks and persists the
+// same way — the player should never have to re-crack a door they already opened.
+export type DeviceKey = 'phone' | 'bank' | 'locker' | 'vault';
 
 export interface CaseState {
   activeCaseId: string | null;

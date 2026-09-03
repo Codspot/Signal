@@ -1,9 +1,16 @@
-import type { Session } from '@supabase/supabase-js';
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useCaseStore } from '../stores/caseStore';
 import { useInterrogationStore } from '../stores/interrogationStore';
 import { usePlayerStore, WELCOME_COINS } from '../stores/playerStore';
-import { isSupabaseConfigured, supabase } from './supabaseClient';
+import { api, ApiError, isApiConfigured, loadSession, setSession, type AuthTokens } from './api';
 import { syncFlags } from './syncFlags';
 
 export interface Profile {
@@ -20,6 +27,16 @@ export interface Profile {
   achievements: string[];
   settings: Record<string, unknown>;
   daily: Record<string, unknown>;
+}
+
+/** Kept as `session` so every existing screen (`session?.user.id`) still works. */
+export interface Session {
+  user: { id: string; email: string };
+}
+
+interface AuthResponse extends AuthTokens {
+  user: { id: string; email: string };
+  profile: Profile | null;
 }
 
 interface AuthValue {
@@ -43,115 +60,154 @@ export const useAuth = () => {
   return v;
 };
 
+const message = (e: unknown, fallback: string) =>
+  e instanceof ApiError && e.message ? e.message : fallback;
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const configured = isSupabaseConfigured();
+  const configured = isApiConfigured();
   const [loading, setLoading] = useState(configured);
-  const [session, setSession] = useState<Session | null>(null);
+  const [session, setSessionState] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const uidRef = useRef<string | null>(null);
 
-  const fetchProfile = useCallback(async (uid: string) => {
-    if (!supabase) return;
-    const { data } = await supabase.from('profiles').select('*').eq('id', uid).maybeSingle();
-    if (data) setProfile(data as Profile);
+  const adopt = useCallback((res: AuthResponse) => {
+    uidRef.current = res.user.id;
+    setSessionState({ user: res.user });
+    if (res.profile) setProfile(res.profile);
   }, []);
 
+  // Restore a stored session on boot. The token may be expired; fetching the
+  // profile exercises the refresh path and tells us if it is still good.
   useEffect(() => {
-    if (!configured || !supabase) { setLoading(false); return; }
-    let active = true;
-    supabase.auth.getSession().then(({ data }) => {
-      if (!active) return;
-      setSession(data.session);
-      uidRef.current = data.session?.user.id ?? null;
-      if (data.session) fetchProfile(data.session.user.id);
+    if (!configured) {
       setLoading(false);
-    });
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
-      setSession(s);
-      const uid = s?.user.id ?? null;
-      if (uid && uid !== uidRef.current) fetchProfile(uid);
-      if (!uid) setProfile(null);
-      uidRef.current = uid;
-    });
-    return () => { active = false; sub.subscription.unsubscribe(); };
-  }, [configured, fetchProfile]);
+      return;
+    }
+    let active = true;
+    (async () => {
+      const had = await loadSession();
+      if (!had) {
+        if (active) setLoading(false);
+        return;
+      }
+      try {
+        const p = await api.get<Profile>('/profile');
+        if (!active) return;
+        uidRef.current = p.id;
+        setSessionState({ user: { id: p.id, email: p.email ?? '' } });
+        setProfile(p);
+      } catch {
+        await setSession(null);
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [configured]);
 
-  const signIn = useCallback(async (email: string, password: string) => {
-    if (!supabase) return { error: 'Cloud not configured' };
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-    return error ? { error: error.message } : {};
-  }, []);
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      try {
+        const res = await api.post<AuthResponse>('/auth/login', { email: email.trim(), password }, false);
+        await setSession(res);
+        adopt(res);
+        return {};
+      } catch (e) {
+        return { error: message(e, 'Could not sign in.') };
+      }
+    },
+    [adopt],
+  );
 
-  const signUp = useCallback(async (email: string, password: string) => {
-    if (!supabase) return { error: 'Cloud not configured' };
-    const { error } = await supabase.auth.signUp({ email: email.trim(), password });
-    if (error) return { error: error.message };
-    // A brand-new account is a clean slate — wipe any local progress from this
-    // device so the new player starts fresh (zero score/coins/streak), then
-    // grant the one-time welcome bonus.
-    usePlayerStore.getState().resetAll();
-    useCaseStore.getState().resetAll();
-    useInterrogationStore.getState().clearAll();
-    usePlayerStore.getState().earnCoins(WELCOME_COINS);
-    // Seed a friendly name from the email handle (player can rename in Profile).
-    const handle = email.split('@')[0]?.trim();
-    if (handle) usePlayerStore.getState().setName(handle);
-    // Tell CloudSync to SEED the new cloud account from this fresh local state
-    // (rather than guessing "is this fresh?" and risking clobbering a real one).
-    syncFlags.seedFromLocal = true;
-    // "Confirm email" is off, so signUp returns a session immediately.
-    return {};
-  }, []);
+  const signUp = useCallback(
+    async (email: string, password: string) => {
+      try {
+        const res = await api.post<AuthResponse>('/auth/signup', { email: email.trim(), password }, false);
+        await setSession(res);
+        // A brand-new account is a clean slate — wipe any local progress from
+        // this device so the new player starts fresh, then grant the welcome
+        // bonus.
+        usePlayerStore.getState().resetAll();
+        useCaseStore.getState().resetAll();
+        useInterrogationStore.getState().clearAll();
+        usePlayerStore.getState().earnCoins(WELCOME_COINS);
+        const handle = email.split('@')[0]?.trim();
+        if (handle) usePlayerStore.getState().setName(handle);
+        // Tell CloudSync to SEED the new cloud account from this fresh local
+        // state rather than guessing whether the account is new.
+        syncFlags.seedFromLocal = true;
+        adopt(res);
+        return {};
+      } catch (e) {
+        return { error: message(e, 'Could not create the account.') };
+      }
+    },
+    [adopt],
+  );
 
   const signOut = useCallback(async () => {
-    await supabase?.auth.signOut();
+    await api.post('/auth/logout', {}).catch(() => undefined);
+    await setSession(null);
+    uidRef.current = null;
+    setSessionState(null);
     setProfile(null);
   }, []);
 
   const deleteAccount = useCallback(async (): Promise<{ error?: string }> => {
-    if (!supabase) return { error: 'Cloud not configured' };
-    const { data: { session } } = await supabase.auth.getSession();
-    const token = session?.access_token;
-    if (!token) return { error: 'Not signed in' };
+    if (!uidRef.current) return { error: 'Not signed in' };
     try {
-      const res = await fetch(`${process.env.EXPO_PUBLIC_SUPABASE_URL}/functions/v1/delete-account`, {
-        method: 'POST',
-        headers: {
-          apikey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '',
-          Authorization: `Bearer ${token}`,
-          'content-type': 'application/json',
-        },
-      });
-      if (!res.ok) return { error: `Couldn't delete the account (${res.status}). Try again.` };
-    } catch {
-      return { error: 'Network error — check your connection.' };
+      await api.del('/auth/account');
+    } catch (e) {
+      return { error: message(e, "Couldn't delete the account. Try again.") };
     }
-    // wipe everything local, then end the session
     usePlayerStore.getState().resetAll();
     useCaseStore.getState().resetAll();
     useInterrogationStore.getState().clearAll();
-    await supabase.auth.signOut();
+    await setSession(null);
+    uidRef.current = null;
+    setSessionState(null);
     setProfile(null);
     return {};
   }, []);
 
   const refreshProfile = useCallback(async () => {
-    if (uidRef.current) await fetchProfile(uidRef.current);
-  }, [fetchProfile]);
+    if (!uidRef.current) return;
+    try {
+      setProfile(await api.get<Profile>('/profile'));
+    } catch {
+      /* keep the last good profile */
+    }
+  }, []);
 
   const updateProfile = useCallback(async (patch: Partial<Profile>): Promise<{ error?: string }> => {
-    if (!supabase || !uidRef.current) return {};
-    const { error } = await supabase.from('profiles').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', uidRef.current);
-    if (error) {
-      // e.g. duplicate username — don't leave optimistic local state diverged.
-      return { error: /duplicate|unique/i.test(error.message) ? 'That username is taken.' : error.message };
+    if (!uidRef.current) return {};
+    try {
+      const updated = await api.patch<Profile>('/profile', patch);
+      setProfile(updated);
+      return {};
+    } catch (e) {
+      // 409 is the taken-username case; the server already words it.
+      return { error: message(e, 'Could not save your profile.') };
     }
-    setProfile((p) => (p ? { ...p, ...patch } : p));
-    return {};
   }, []);
 
   return (
-    <AuthContext.Provider value={{ configured, loading, session, profile, signIn, signUp, signOut, deleteAccount, refreshProfile, updateProfile }}>
+    <AuthContext.Provider
+      value={{
+        configured,
+        loading,
+        session,
+        profile,
+        signIn,
+        signUp,
+        signOut,
+        deleteAccount,
+        refreshProfile,
+        updateProfile,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

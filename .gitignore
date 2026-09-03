@@ -45,3 +45,6 @@ yarn-error.*
 
 # design concept renders
 design/
+
+# Server credentials — never commit
+.claude/.env

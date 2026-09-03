@@ -57,9 +57,22 @@ export function extractClues(c: DetectiveCase): Map<string, ClueInfo> {
   phone?.apps.callLog?.forEach((c2) => push(map, c2, '📞', 'Call', c2.name));
   phone?.apps.browserHistory?.forEach((b) => push(map, b, '🧭', 'Search', b.url));
 
+  phone?.apps.vault?.items.forEach((it) =>
+    push(map, it, '🗝️', `Hidden in ${phone.apps.vault?.disguisedAs ?? 'the vault'}`, it.name, it.image),
+  );
+
   c.devices.bank?.records.forEach((r) => push(map, r, '🏦', 'Bank', r.description));
   c.devices.cctv?.footage.forEach((f) => push(map, f, '📹', 'CCTV', f.location, f.file));
   c.devices.locker?.items.forEach((it) => push(map, it, '🔐', 'Locker', it.name, it.image));
+
+  // dossier lines — a tower ping or a cleared debt is evidence like any other
+  c.characters.suspects.forEach((s) =>
+    s.dossier?.sections?.forEach((sec) =>
+      sec.lines.forEach((l) =>
+        push(map, l, '📁', `File · ${s.name} · ${sec.title}`, `${l.label}: ${l.value}`),
+      ),
+    ),
+  );
 
   return map;
 }

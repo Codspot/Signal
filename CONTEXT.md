@@ -140,7 +140,7 @@ authoring a new mystery means writing a typed object, no engine changes.
 
 ### Accounts + cloud state (built)
 - **Auth**: email magic-**code** (OTP) — [auth.tsx](src/services/auth.tsx) + [AuthScreen.tsx](src/components/auth/AuthScreen.tsx),
-  gated in [app/_layout.tsx](app/_layout.tsx) (`Gate`). "Continue offline" escape. SDK client: [supabaseClient.ts](src/services/supabaseClient.ts).
+  gated in [app/_layout.tsx](app/_layout.tsx) (`Gate`). "Continue offline" escape. API client: [api.ts](src/services/api.ts).
   ⚠️ Requires the Magic Link email template to include `{{ .Token }}` (so a 6-digit code is sent).
 - **Per-user cloud state** ([CloudSync.tsx](src/services/CloudSync.tsx)): on login seeds cloud from
   local for a new account else hydrates local from cloud; debounced push of global
@@ -148,11 +148,12 @@ authoring a new mystery means writing a typed object, no engine changes.
   board + unlocks when it becomes active.
 - **Persistent unlocks**: `case_progress.unlocked_devices` → [caseStore](src/stores/caseStore.ts) `unlocked`/`unlockDevice`/`isUnlocked`;
   [FakePhone.tsx](src/components/phone/FakePhone.tsx) + [bank.tsx](app/(game)/device/bank.tsx) skip the passcode/PIN once cracked.
-- **Profile page** ([profile.tsx](app/(game)/profile.tsx)): avatar upload to Supabase Storage
+- **Profile page** ([profile.tsx](app/(game)/profile.tsx)): avatar upload to the backend (`POST /api/profile/avatar`)
   `avatars` bucket (expo-image-picker + base64-arraybuffer), editable name/username,
   stats, sign out. Entry: Home header avatar + PROFILE tab.
-- Schema (run [supabase/schema.sql](supabase/schema.sql)): `profiles`, `case_progress`, avatars bucket,
-  RLS, `handle_new_user` trigger, realtime. New deps: `@supabase/supabase-js`,
+- Schema ([backend/prisma/schema.prisma](backend/prisma/schema.prisma)): `users`, `profiles`,
+  `case_progress`, `cases`, `refresh_tokens`, `daily_leaderboard`. Ownership is enforced
+  in the controllers (JWT → `userId`) rather than by RLS. Old deps removed:
   `react-native-url-polyfill`, `expo-image-picker`, `base64-arraybuffer`.
 
 ### Ads (built, SDK-ready)
@@ -164,7 +165,7 @@ authoring a new mystery means writing a typed object, no engine changes.
 ## Known follow-ups / next steps (roughly prioritized)
 
 **Go-live cluster (largest gap to a real release):**
-- Backend + accounts (Supabase) — **client now built** ([src/services/supabase.ts](src/services/supabase.ts) REST + [services/cases.ts](src/services/cases.ts)); cases load from backend via [casesStore.ts](src/stores/casesStore.ts) with bundled fallback; schema in [supabase/schema.sql](supabase/schema.sql); seed via [scripts/seed-cases.ts](scripts/seed-cases.ts). `getAsset()` resolves remote image URLs. TODO: connect a project (paste `EXPO_PUBLIC_SUPABASE_URL`/`_ANON_KEY`), seed, then release flow + leaderboard + accounts.
+- Backend + accounts — **own NestJS backend, live** ([backend/](backend/), see [backend/README.md](backend/README.md)). Client: [api.ts](src/services/api.ts) (tokens + auto-refresh), [auth.tsx](src/services/auth.tsx), [CloudSync.tsx](src/services/CloudSync.tsx), [cases.ts](src/services/cases.ts). Cases load from the backend via [casesStore.ts](src/stores/casesStore.ts) with bundled fallback; seed via [scripts/seed-cases.ts](scripts/seed-cases.ts). Deployed at `45.129.87.209:4100`; set `EXPO_PUBLIC_API_URL`. TODO: TLS/domain before release, then push + release flow.
 - Move the Gemini interrogation call behind a backend proxy (don't ship the API key).
 - Real ads (AdMob rewarded) + IAP — Earn screen is structured for the drop-in.
 - Leaderboard (rank by score/accuracy, NOT speed) + push notifications.

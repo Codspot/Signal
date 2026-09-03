@@ -6,7 +6,7 @@ import { useAuth } from '../../services/auth';
 import { colors, fonts, spacing } from '../../theme';
 
 /**
- * Email + password sign in / create account. Works on Supabase's free tier with
+ * Email + password sign in / create account. Backed by /api/auth on our own server, with
  * no SMTP (email confirmation is off, so accounts are usable instantly).
  * "Continue offline" lets the app run on the local cache without an account.
  */

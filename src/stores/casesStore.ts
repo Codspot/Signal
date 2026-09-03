@@ -15,7 +15,7 @@ export interface CasesState {
 
 /**
  * Holds the active case list. Defaults to the bundled cases (offline) and, if
- * Supabase is configured, replaces them with published cases from the backend.
+ * EXPO_PUBLIC_API_URL is set, replaces them with published cases from the backend.
  * Keeps the non-reactive `setCases` registry in sync for getCaseById() callers.
  */
 export const useCasesStore = create<CasesState>((set) => ({
